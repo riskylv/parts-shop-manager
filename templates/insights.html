@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_macros.html" import pill %}{% block body %}
+{% if n_sales < 30 %}<div class="flash info">There are only {{ n_sales }} sales so far. Order suggestions start working after a few weeks of sales; month-by-month patterns need several months.</div>{% endif %}
+
+<div class="card"><h2>{{ icon('cart') }}What to order</h2>
+<p class="sub">Based on how fast each part sold over the last 8 weeks, aiming to hold {{ st.cover_weeks|float|round|int }} weeks of stock (change this on Settings).</p>
+<table><thead><tr><th>Part</th><th>Brand</th><th>In stock</th><th>On order</th><th>Sells / week</th><th>Order</th><th>Why</th></tr></thead><tbody>
+{% for r in recs[:25] %}<tr><td>{{ r.name }}<br><span class="sub">{{ r.part_number }}</span></td><td class="c">{{ r.brand }}</td><td class="c">{{ r.stock if r.tracked else '?' }}</td><td class="c">{{ r.on_order or '' }}</td>
+  <td class="c">{{ '%.1f'|format(r.rate) if r.rate else '-' }}</td><td class="c">{% if r.suggest %}<span class="pill {{ 'bad' if r.urgency >= 3 else 'warn' if r.urgency == 2 else 'good' }}">{{ r.suggest }}</span>{% else %}<span class="pill none">count</span>{% endif %}</td><td>{{ r.why }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">Nothing needs ordering right now.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="card" style="margin-top:18px"><h2>{{ icon('chart') }}What sells in which month</h2>
+<p class="sub">Units sold per month for the 15 best-selling parts (all brands together). Darker = more sold.</p>
+{% if heat.rows %}<div style="overflow-x:auto"><table class="heat"><thead><tr><th style="text-align:left">Part</th>{% for c in heat.cols %}<th>{{ c }}</th>{% endfor %}<th>Total</th></tr></thead><tbody>
+{% for r in heat.rows %}<tr><td>{{ r.name }} <span class="sub">{{ r.part_number }}</span></td>
+  {% for v in r.cells %}{% set a = (v / heat.peak) if heat.peak else 0 %}<td class="h" style="background:rgba(31,157,72,{{ '%.2f'|format(a * 0.85) }});color:{{ '#fff' if a > 0.5 else 'inherit' }}">{{ v or '' }}</td>{% endfor %}
+  <td class="n"><b>{{ r.total }}</b></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No sales yet.</div>{% endif %}
+{% if season.ready %}
+  <h3 style="margin-top:16px">Seasonal patterns</h3>
+  {% if season.coming %}<div class="flash info"><b>Coming up in {{ season.next_month }}:</b> {% for c in season.coming %}{{ c.name|title }} ({{ c.qty }} sold in {{ season.next_month }} before, vs {{ '%.0f'|format(c.avg) }} in a normal month){{ ', ' if not loop.last }}{% endfor %}. Consider stocking up.</div>{% endif %}
+  <table><thead><tr><th style="text-align:left">Part</th><th style="text-align:left">Sells best in</th></tr></thead><tbody>{% for p in season.peaks %}<tr><td>{{ p.name }} <span class="sub">{{ p.part_number }}</span></td><td>{{ p.months }}</td></tr>
+  {% else %}<tr><td colspan="2" class="empty">No clear seasonal peaks yet.</td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="sub">Seasonal patterns ("sells best in winter") appear once there are about 10 months of sales. So far: {{ season.months }} month(s).</p>{% endif %}
+</div>
+
+<div class="gridhalf" style="margin-top:18px">
+  <div class="card"><h2>{{ icon('trend') }}Selling faster</h2><p class="sub">Last 4 weeks compared with the 4 weeks before.</p><table><thead><tr><th style="text-align:left">Part</th><th>Before</th><th>Now</th><th>Change</th></tr></thead><tbody>
+    {% for r in rising %}<tr><td>{{ r.name }} <span class="sub">{{ r.part_number }}</span></td><td class="c">{{ r.prev }}</td><td class="c"><b>{{ r.now }}</b></td><td class="c"><span class="pill good">+{{ r.change }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Nothing is clearly rising.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h2>{{ icon('trend') }}Slowing down</h2><p class="sub">Order less of these until they pick up.</p><table><thead><tr><th style="text-align:left">Part</th><th>Before</th><th>Now</th><th>Change</th></tr></thead><tbody>
+    {% for r in falling %}<tr><td>{{ r.name }} <span class="sub">{{ r.part_number }}</span></td><td class="c">{{ r.prev }}</td><td class="c"><b>{{ r.now }}</b></td><td class="c"><span class="pill bad">{{ r.change }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Nothing is clearly slowing.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="gridhalf" style="margin-top:18px">
+  <div class="card"><h2>{{ icon('tag') }}Which brand customers choose</h2><p class="sub">Last 6 months, for parts you stock in more than one brand. Stock more of the brand that sells.</p><table><tbody>
+    {% for b in brands %}<tr><td>{{ b.name }}<br><span class="sub">{{ b.part_number }}</span></td><td>{% for x in b.brands %}<span class="pill {{ 'good' if loop.first else 'none' }}">{{ x.brand }} {{ '%.0f'|format(x.share * 100) }}%</span> {% endfor %}</td></tr>
+    {% else %}<tr><td class="empty">Not enough sales yet to compare brands.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h2>{{ icon('user') }}Missed sales</h2><p class="sub">Last 90 days. Parts customers asked for when you had none, and searches that found nothing. These are parts worth stocking.</p>
+    <table><thead><tr><th style="text-align:left">Wanted but out of stock</th><th>Times</th></tr></thead><tbody>
+    {% for m in mparts %}<tr><td>{{ m.name }} <span class="sub">{{ m.part_number }} {{ m.brand }}</span></td><td class="c"><b>{{ m.n }}</b></td></tr>{% else %}<tr><td colspan="2" class="empty">None logged.</td></tr>{% endfor %}</tbody></table>
+    <table style="margin-top:10px"><thead><tr><th style="text-align:left">Searched for, not in your list</th><th>Times</th></tr></thead><tbody>
+    {% for m in msearch %}<tr><td>{{ m.query }}</td><td class="c"><b>{{ m.n }}</b></td></tr>{% else %}<tr><td colspan="2" class="empty">None logged.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="gridhalf" style="margin-top:18px">
+  <div class="card"><h2>{{ icon('clock') }}Slow stock</h2><p class="sub">In stock but not sold in 60 days. This is money sitting on the shelf; consider a special price.</p><table><thead><tr><th style="text-align:left">Part</th><th>In stock</th><th>Last sold</th><th>Tied up</th></tr></thead><tbody>
+    {% for r in slow[:12] %}<tr><td>{{ r.name }} <span class="sub">{{ r.part_number }} {{ r.brand }}</span></td><td class="c">{{ r.stock }}</td><td class="c">{{ r.last_sold|dmy if r.last_sold else 'never' }}</td><td class="n">{{ r.tied_up|num }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No slow stock.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h2>{{ icon('box') }}Sales by category</h2><p class="sub">Last 90 days.</p><table><thead><tr><th style="text-align:left">Category</th><th>Items</th><th>Sales</th><th>Profit</th></tr></thead><tbody>
+    {% for m in mix %}<tr><td>{{ m.category }}</td><td class="c">{{ m.qty }}</td><td class="n">{{ m.value|num }}</td><td class="n">{{ m.profit|num }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No sales yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}
+{% block heading %}Insights{% endblock %}
+{% block sub %}What the sales data says, and what to do about it. Built from {{ n_sales }} recorded sales; it gets sharper as more sales are recorded.{% endblock %}
+{% block art %}water-pump{% endblock %}

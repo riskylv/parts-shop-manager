@@ -1,0 +1,136 @@
+{% extends "base.html" %}{% block body %}
+<div class="gridhalf">
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="targets">
+  <h2>Targets and discount rules</h2>
+  <div class="field"><label>Shop name</label><input name="shop_name" value="{{ st.shop_name }}"></div>
+  <div class="row" style="margin-top:10px">
+    <div class="grow"><label>Target profit margin on each sale (%)</label><input type="number" step="0.5" min="0" max="95" name="target_margin" value="{{ '%g'|format(st.target_margin|float * 100) }}"></div>
+    <div class="grow"><label>Biggest discount staff may give (%)</label><input type="number" step="0.5" min="0" max="100" name="max_discount" value="{{ '%g'|format(st.max_discount|float * 100) }}"></div></div>
+  <p class="sub">Each part's <b>lowest allowed price</b> is whichever is higher: the price that still makes the target margin, or the selling price less the biggest discount.</p>
+  <div class="field"><label>When an assistant goes below the lowest allowed price (but not below cost)</label>
+    <select name="below_target_policy"><option value="reason" {{ 'selected' if st.below_target_policy == 'reason' }}>They must type a reason (you see it on the dashboard)</option>
+    <option value="password" {{ 'selected' if st.below_target_policy == 'password' }}>A manager or the owner must type their password</option></select></div>
+  <p class="sub">Selling below cost always needs the owner's password.</p>
+  <div class="row"><div class="grow"><label>Monthly sales target (R)</label><input type="number" min="0" step="100" name="sales_target" value="{{ '%g'|format(st.sales_target|float) }}"></div>
+    <div class="grow"><label>Monthly net profit target (R)</label><input type="number" min="0" step="100" name="profit_target" value="{{ '%g'|format(st.profit_target|float) }}"></div>
+    <div class="grow"><label>Weeks of stock to hold</label><input type="number" min="1" max="26" name="cover_weeks" value="{{ '%g'|format(st.cover_weeks|float) }}"></div></div>
+  <h3 style="margin-top:16px">VAT</h3>
+  <div class="row">
+    <div class="grow"><label>Is the shop registered for VAT?</label><select name="vat_registered"><option value="1" {{ 'selected' if st.vat_registered == '1' }}>Yes, registered</option><option value="0" {{ 'selected' if st.vat_registered != '1' }}>No, not registered</option></select></div>
+    <div class="field s"><label>VAT rate (%)</label><input type="number" step="0.5" min="0" max="50" name="vat_rate" value="{{ '%g'|format(st.vat_rate|float * 100) }}"></div>
+    <div class="grow"><label>Cost prices are typed in</label><select name="cost_incl_vat"><option value="0" {{ 'selected' if st.cost_incl_vat != '1' }}>Excluding VAT (as on most supplier invoices)</option><option value="1" {{ 'selected' if st.cost_incl_vat == '1' }}>Including VAT</option></select></div>
+  </div>
+  <p class="sub">Selling prices always include VAT: they are what the customer pays. Profit and the lowest allowed price are worked out before VAT. Ask your accountant if you are unsure whether the shop is registered.</p>
+  <h3>Shown on slips</h3>
+  <div class="row"><div class="field m"><label>VAT number</label><input name="vat_number" value="{{ st.vat_number }}" maxlength="30"></div>
+    <div class="grow"><label>Shop address</label><input name="shop_address" value="{{ st.shop_address }}" maxlength="160"></div>
+    <div class="field m"><label>Phone</label><input name="shop_phone" value="{{ st.shop_phone }}" maxlength="40"></div></div>
+  <h3 style="margin-top:16px">Returns</h3>
+  <div class="field"><label>When an assistant refunds a customer</label><select name="returns_need_owner"><option value="1" {{ 'selected' if st.returns_need_owner == '1' }}>A manager or the owner must type their password</option><option value="0" {{ 'selected' if st.returns_need_owner != '1' }}>No password needed (every return is still logged)</option></select></div>
+  <h3 style="margin-top:16px" id="security">Sign-in and security</h3>
+  <div class="row"><div class="grow"><label>Go back to the profile screen after staff have not touched it for (minutes, 0 = never)</label><input type="number" min="0" max="600" name="idle_min" value="{{ st.idle_min }}" style="width:120px"></div>
+    <div class="grow"><label>The same for the owner's login (minutes, 0 = never)</label><input type="number" min="0" max="600" name="owner_idle_min" value="{{ st.owner_idle_min }}" style="width:120px"></div></div>
+  <p class="sub">The app stays open on the profile screen. Anyone taps their name and types their PIN to carry on.</p>
+  <div class="row"><div class="grow"><label>Report password {% if st.report_password %}<span class="pill good">set</span>{% else %}<span class="pill warn">not set</span>{% endif %}</label>
+      <input type="password" name="report_password" minlength="6" maxlength="60" autocomplete="new-password" placeholder="{{ 'type a new one to change it, or - to remove it' if st.report_password else 'at least 6 characters' }}"></div>
+    <div class="field m"><label>Returns accepted for (days, 0 = no limit)</label><input type="number" min="0" max="3650" name="return_days" value="{{ st.return_days }}"></div></div>
+  <p class="sub">With a report password set, any staff member can download the owner report and the accountant pack to send to you, but the files only open with this password. Staff never see it or what is inside. Give it to your accountant by phone.</p>
+  <div class="field" style="margin-top:8px"><label>Other computers and phones on the shop network</label><select name="allow_lan"><option value="0" {{ 'selected' if not lan_on }}>Blocked: the app only opens on this computer (safest)</option><option value="1" {{ 'selected' if lan_on }}>Allowed: they can open the app</option></select></div>
+  <p class="sub">A change here takes effect the next time the app is started. Only allow it on the shop's own password-protected Wi-Fi, never on a guest or public network: the connection is not encrypted.</p>
+  <p class="sub">Protects the owner pages if you walk away from a shared till. Never let the browser save the owner's password on a shop computer.</p>
+  <div class="field" style="margin-top:12px"><label>Look of the app</label>
+    <div class="looks">
+      <label><span class="sw"><i style="background:#fff"></i><i style="background:#0b2a52"></i><i style="background:#14703a"></i><i style="background:#edf0f3"></i></span><input type="radio" name="theme" value="d" {{ 'checked' if st.theme == 'd' }}>Daylight</label>
+      <label><span class="sw"><i style="background:#0b2a52"></i><i style="background:#1f9d48"></i><i style="background:#f3f5f8"></i></span><input type="radio" name="theme" value="a" {{ 'checked' if st.theme == 'a' }}>Signboard</label>
+      <label><span class="sw"><i style="background:#0b2a52"></i><i style="background:#fff"></i><i style="background:#eef1f5"></i></span><input type="radio" name="theme" value="b" {{ 'checked' if st.theme == 'b' }}>Counter</label>
+      <label><span class="sw"><i style="background:#0a1524"></i><i style="background:#101e33"></i><i style="background:#27b35a"></i></span><input type="radio" name="theme" value="c" {{ 'checked' if st.theme == 'c' }}>Night shift</label>
+    </div>
+    <div class="field" style="margin-top:10px;max-width:420px"><label>Animations (small movements when things open, change or need attention)</label><select name="motion"><option value="1" {{ 'selected' if st.motion != '0' }}>On</option><option value="0" {{ 'selected' if st.motion == '0' }}>Off (for a very old or slow computer)</option></select></div></div>
+  <p style="margin-bottom:0"><button class="btn pri">Save settings</button></p>
+</form>
+<div class="card" id="people" style="grid-column:1/-1"><h2>{{ icon('user') }}People and sign-in</h2>
+  <div class="tablewrap"><table><thead><tr><th style="text-align:left">Name</th><th>Role</th><th>PIN</th><th>New password</th><th></th></tr></thead><tbody>
+  {% for u in users %}<tr><td class="nowrap"><b>{{ u.name }}</b><br><span class="sub">{{ u.username }}{% if not u.active %} <span class="pill none">off</span>{% endif %}</span></td>
+    <td class="c"><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="uid" value="{{ u.id }}"><input type="hidden" name="action" value="user_role">
+      <select name="role" style="width:auto" onchange="this.form.submit()" aria-label="Role">{% for r in ['assistant','manager','owner'] %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r|title }}</option>{% endfor %}</select></form></td>
+    <td class="c">{% if u.role == 'owner' %}<span class="sub">password only</span>{% else %}<form method="post" class="row" style="gap:6px;flex-wrap:nowrap;justify-content:center"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="uid" value="{{ u.id }}">
+      <input type="password" name="pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="{{ 'set' if u.pin_hash else 'none' }}" style="width:74px" autocomplete="off" aria-label="PIN"><button class="btn sm" name="action" value="user_pin">Set</button></form>{% endif %}</td>
+    <td><form method="post" class="row" style="gap:6px;flex-wrap:nowrap"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="uid" value="{{ u.id }}">
+      <input type="password" name="password" minlength="6" placeholder="new password" style="min-width:110px" autocomplete="new-password" aria-label="New password"><button class="btn sm" name="action" value="user_pw">Set</button></form></td>
+    <td class="c"><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="uid" value="{{ u.id }}">
+      {% if u.active %}{% if u.id != user.id %}<button class="btn sm danger" name="action" value="user_off">Switch off</button>{% endif %}{% else %}<button class="btn sm" name="action" value="user_on">Switch on</button>{% endif %}</form></td></tr>{% endfor %}
+  </tbody></table></div>
+  <form method="post" style="margin-top:18px"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="user_add">
+    <h3>Add a person</h3><div class="row" style="align-items:flex-end"><div class="grow" style="min-width:180px"><label>Name</label><input name="name" required></div><div class="grow" style="min-width:140px"><label>Username</label><input name="username" required autocomplete="off"></div>
+    <div class="grow" style="min-width:140px"><label>Password</label><input type="password" name="password" minlength="6" required autocomplete="new-password"></div>
+    <div class="field s" style="width:120px"><label>PIN (4 digits)</label><input type="password" name="pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off"></div>
+    <div class="field s" style="width:130px"><label>Role</label><select name="role"><option value="assistant">Assistant</option><option value="manager">Manager</option><option value="owner">Owner</option></select></div><button class="btn pri">Add</button></div></form>
+  <p class="sub"><b>Assistant:</b> sells, receives stock, records returns. <b>Manager:</b> also approves refunds and extra discounts, counts stock, changes parts and cancels sales, and records shop expenses, but never sees profit, totals, reports or settings. <b>Owner:</b> everything.</p>
+  <p class="sub" style="margin-bottom:0">A PIN lets a person tap their name and type 4 digits. Leave the PIN box empty and press Set to remove one. The owner always uses the full password.</p>
+</div>
+</div>
+<div class="gridhalf" style="margin-top:18px">
+<div class="card" id="licence"><h2>{{ icon('lock') }}Licence</h2>
+  {% if not licensing %}<p>Licensing is not switched on in this copy of the app, so no key is needed.</p>
+  {% else %}
+  <p style="font-size:1.1rem;margin-top:0">{% if lic.mode == 'ok' %}<span class="pill good">Active</span> until <b>{{ lic.expires.strftime('%d %b %Y') }}</b> ({{ lic.days_left }} days)
+    {% elif lic.mode == 'warn' %}<span class="pill warn">Ending soon</span> {{ lic.message }}
+    {% elif lic.mode == 'grace' %}<span class="pill bad">Ended</span> {{ lic.message }}
+    {% elif lic.mode == 'trial' %}<span class="pill warn">Trial</span> {{ lic.message }}
+    {% else %}<span class="pill bad">Read-only</span> {{ lic.message }}{% endif %}</p>
+  <p>This computer's code: <b style="font-size:1.2rem;letter-spacing:.06em">{{ lic.machine }}</b><br><span class="sub">Send this code to the developer ({{ app_contact }}) to get a key. A key works on this computer only. The app keeps a small licence record on this computer (the first and latest dates it ran), outside the data folder.</span></p>
+  <form method="post" action="{{ url_for('licence_activate') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="field"><label>Paste the licence key here</label><textarea name="key" rows="3" required autocomplete="off" spellcheck="false"></textarea></div>
+    <p style="margin-bottom:0"><button class="btn pri">Enter key</button></p></form>
+  <p class="sub" style="margin-bottom:0">When a licence ends the app becomes read-only. Nothing is deleted, and everything can still be viewed, exported and backed up.</p>
+  {% endif %}
+</div>
+<div class="card" id="share"><h2>{{ icon('trend') }}Share sales data with the developer</h2>
+  <p style="margin-top:0">{% if st.share_data == '1' %}<span class="pill good">On</span> since {{ st.share_since|dmy }}, agreed by {{ st.share_by }}{% else %}<span class="pill none">Off</span> Nothing is shared.{% endif %}</p>
+  <p><b>Why:</b> {{ share_purpose }}, for example which parts to stock more of and when.</p>
+  <p><b>What goes in the file:</b> parts and prices, each sale (date, items, prices, payment method), stock movements, supplier orders, and expenses by category.<br>
+     <b>What is left out:</b> customer names, staff names (staff appear only as numbers), supplier contact details, notes and reasons, passwords and the activity log.</p>
+  <p><b>How:</b> nothing is sent automatically. The app makes a file only when you press the button, and you choose when to send it. You can switch this off at any time.</p>
+  {% if st.share_data == '1' %}
+  <div class="row"><form method="post" action="{{ url_for('share_download') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn pri">{{ icon('download') }}Create data file</button></form>
+    <form method="post" action="{{ url_for('share_toggle') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="share" value="0"><button class="btn">Switch sharing off</button></form>
+    <span class="sub">{% if st.share_last %}Last file made {{ st.share_last|dmy }}{% else %}No file made yet{% endif %}</span></div>
+  {% else %}
+  <form method="post" action="{{ url_for('share_toggle') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="share" value="1">
+    <label style="color:var(--ink);font-size:1rem"><input type="checkbox" name="agree" value="1" required>I am the owner and I agree to share this data with the developer for this purpose.</label>
+    <p style="margin-bottom:0"><button class="btn pri">Switch sharing on</button></p></form>
+  {% endif %}
+</div>
+</div>
+<div class="card" id="updates" style="margin-top:18px"><h2>{{ icon('cog') }}System updates</h2>
+  <p style="margin-top:0">{% if upd.due %}<span class="pill warn">Update due</span>{% else %}<span class="pill good">Up to date</span>{% endif %}
+    Version <b>{{ app_version }}</b>, last updated <b>{{ upd.last.strftime('%d %b %Y') }}</b>. Next update review: <b>{{ upd.next.strftime('%d %b %Y') }}</b>.</p>
+  <p>Every 6 months, ask the developer ({{ app_author }}) to review and update the system, so it keeps getting easier to use. Tell him what slows the staff down and what you wish it could do.</p>
+  <div class="row mid"><a class="btn pri" href="{{ upd.mailto }}">Email the update request</a>
+    <form method="post" action="{{ url_for('update_asked') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn">I have asked him</button></form>
+    <span class="sub">Or write to {{ app_contact }}{% if upd.asked %}. Last asked {{ upd.asked.strftime('%d %b %Y') }}{% endif %}</span></div>
+</div>
+<div class="card" style="margin-top:18px"><h2>System check</h2>
+  <div class="checks">
+    <div><span class="sub">Data file</span><b>{% if check.db_ok %}<span class="pill good">Healthy</span>{% else %}<span class="pill bad">Damaged: restore a backup</span>{% endif %}</b></div>
+    <div><span class="sub">Activity log</span><b>{% if check.log_ok %}<span class="pill good">Untouched</span>{% else %}<span class="pill bad">Altered outside the app</span> from entry {{ check.log_bad }}{% endif %}</b></div>
+    <div><span class="sub">Latest backup</span><b>{{ check.last_backup or 'None yet' }}</b></div>
+    <div><span class="sub">Size of the data</span><b>{{ '%.1f'|format(check.size_mb) }} MB</b></div>
+    <div><span class="sub">Unexpected errors logged</span><b>{% if check.errors %}<span class="pill warn">{{ check.errors }}</span> see data/error.log{% else %}<span class="pill good">None</span>{% endif %}</b></div>
+    <div><span class="sub">Version</span><b>{{ check.version }}</b></div>
+  </div></div>
+<div class="gridhalf" style="margin-top:18px">
+<div class="card"><h2>Backups</h2>
+  <p>The app saves a copy of all its data once a day (it keeps the last 30) in the <b>data/backups</b> folder next to the app.</p>
+  {% if backups %}<p class="sub">Latest: {{ backups|join(', ') }}</p>{% endif %}
+  <p>For safety against theft or a broken PC, also keep a copy somewhere else (a USB stick or cloud drive):</p>
+  <a class="btn pri" href="{{ url_for('backup_download') }}">{{ icon('download') }}Download a backup now</a></div>
+<div class="card"><h2>Sample data</h2>
+  <p>The app currently holds {{ counts.parts }} parts and {{ counts.sales }} sales.{% if st.demo|float %} <b>This is sample data</b>, not real.{% endif %}</p>
+  <form method="post" class="row" onsubmit="return confirm('Delete ALL parts, sales, orders, suppliers and expenses? This cannot be undone.')"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="action" value="clear_demo">
+    <div class="grow"><label>To empty the app for real use, type DELETE</label><input name="confirm" autocomplete="off"></div><button class="btn danger">Delete all data</button></form>
+  <p class="sub">Logins and settings are kept. A backup is saved first.</p></div>
+</div>
+{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block art %}gear{% endblock %}

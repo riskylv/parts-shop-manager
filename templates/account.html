@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+<div class="gridhalf" style="max-width:900px;margin:0 auto">
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="what" value="password">
+  <h2>Change my password</h2>
+  <div class="field" style="margin-bottom:10px"><label>Current password</label><input type="password" name="old" required autocomplete="current-password"></div>
+  <div class="field" style="margin-bottom:10px"><label>New password (at least {{ 8 if owner else 6 }} characters)</label><input type="password" name="new" required minlength="{{ 8 if owner else 6 }}" autocomplete="new-password"></div>
+  <button class="btn pri">Change password</button>
+</form>
+{% if not owner %}
+<form class="card" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="what" value="pin">
+  <h2>Change my PIN</h2>
+  <p class="sub" style="margin-top:0">The 4 digits you type after tapping your name. Keep it to yourself: every sale is recorded under your name.</p>
+  <div class="field" style="margin-bottom:10px"><label>Current password</label><input type="password" name="old" required autocomplete="current-password"></div>
+  <div class="field s" style="margin-bottom:10px;width:160px"><label>New PIN (4 digits)</label><input type="password" name="pin" required pattern="[0-9]{4}" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+  <button class="btn pri">Change PIN</button>
+</form>{% endif %}
+</div>
+{% endblock %}
+{% block heading %}My sign-in{% endblock %}
+{% block art %}gear{% endblock %}

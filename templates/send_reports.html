@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+{% if not ready %}<div class="flash warn">The owner has not set a report password yet. Ask the owner to set one on Settings; until then reports cannot be downloaded here.</div>{% endif %}
+<div class="card" style="max-width:760px;margin:0 auto">
+  <h2>{{ icon('lock') }}Download locked reports to send on</h2>
+  <p>Use this when the owner or the accountant asks for the reports. The files are locked: they only open with the owner's report password, so you can send them by WhatsApp or email without anyone in between being able to read them.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="row"><div class="field m"><label>From</label><input type="date" name="start" id="s1" value="{{ last_s }}" required></div><div class="field m"><label>To</label><input type="date" name="end" id="e1" value="{{ last_e }}" required></div></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" onclick="s1.value='{{ last_s }}';e1.value='{{ last_e }}'">Last month</button>
+      <button type="button" class="btn sm" onclick="s1.value='{{ two_s }}';e1.value='{{ last_e }}'">Last 2 months</button><button type="button" class="btn sm" onclick="s1.value='{{ this_s }}';e1.value='{{ this_e }}'">This month so far</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn pri big" name="kind" value="pdf" {{ 'disabled' if not ready }}>{{ icon('download') }}Owner report (PDF)</button>
+      <button class="btn pri big" name="kind" value="xlsx" {{ 'disabled' if not ready }}>{{ icon('download') }}Accountant pack (Excel)</button></div>
+  </form>
+  <p class="sub" style="margin-bottom:0">Each download is recorded in the activity log with your name. You do not need the password and cannot open the files.</p>
+</div>
+{% endblock %}
+{% block heading %}Send reports{% endblock %}
+{% block sub %}For the owner or the accountant, locked with the owner's password.{% endblock %}
+{% block art %}fuel-filter{% endblock %}

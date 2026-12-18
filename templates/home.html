@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block body %}
+<div class="quick">
+  <a class="pri" href="{{ url_for('sale') }}">{{ icon('cart') }}New sale</a>
+  <a href="{{ url_for('order_new') }}">{{ icon('list') }}Log a supplier order</a>
+  <a href="{{ url_for('order_new', arrived=1) }}">{{ icon('truck') }}Stock arrived</a>
+  <a href="{{ url_for('returns_list') }}">{{ icon('arrow-left') }}Record a return</a>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="l">My sales today</div><div class="v">{{ mine.n }}</div><div class="s">{{ mine.v|money }}</div></div>
+  {% if owner %}
+  <div class="kpi"><div class="l">Shop sales today</div><div class="v">{{ k.sales|money }}</div><div class="s">{{ k.n_sales }} sales · profit {{ k.gross|money }}</div></div>
+  <div class="kpi"><div class="l">Sales this month</div><div class="v">{{ mk.sales|money }}</div>
+    {% set t = st.sales_target|float %}<div class="bar"><i style="width:{{ [100, (mk.sales / t * 100) if t else 0]|min }}%"></i></div>
+    <div class="s">{{ '%.0f'|format((mk.sales / t * 100) if t else 0) }}% of {{ t|money }} target</div></div>
+  <div class="kpi {{ 'bad' if mk.net < 0 else 'good' }}"><div class="l">Net profit this month</div><div class="v">{{ mk.net|money }}</div><div class="s"><a href="{{ url_for('dashboard') }}">Open dashboard</a></div></div>
+  {% else %}
+  <div class="kpi"><div class="l">Discount rule</div><div class="v">{{ '%.0f'|format(st.max_discount|float * 100) }}% max</div><div class="s">Each part shows its lowest allowed price</div></div>
+  {% endif %}
+</div>
+<div class="grid2">
+  <div class="card">
+    <h2>{{ icon('bell') }}Notifications</h2>
+    {% for n in notes %}
+    <div class="note {{ n.level }}"><span class="{{ 'beat' if n.level == 'bad' }}" style="display:flex">{{ icon(n.icon) }}</span><span class="tx">{{ n.text }}</span>{% if n.link %}<a class="btn sm" href="{{ n.link }}">{{ n.link_text }}</a>{% endif %}</div>
+    {% else %}<div class="empty">Nothing needs attention right now.</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h2>{{ icon('check') }}To-do list</h2>
+    <form method="post" action="{{ url_for('todo_add') }}" class="row" style="margin-bottom:10px">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="grow"><label>What needs doing?</label><input name="text" maxlength="200" required placeholder="e.g. Phone the supplier about the late order"></div>
+      <div class="field s" style="width:150px"><label>Due (optional)</label><input type="date" name="due"></div>
+      <button class="btn pri">Add</button>
+    </form>
+    {% for t in todos %}
+    <div class="todo {{ 'done' if t.done }}">
+      <form method="post" action="{{ url_for('todo_action', tid=t.id, action='toggle') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="chk" title="Tick when done" aria-label="Done">{{ icon('check') }}</button></form>
+      <span class="tx">{{ t.text }}<br><span class="due {{ 'late' if t.due and t.due < today and not t.done }}">
+        {% if t.done %}Done by {{ t.doer }}{% else %}{% if t.due %}Due {{ t.due|dmy }}{{ ' (late)' if t.due < today }} · {% endif %}added by {{ t.creator }}{% endif %}</span></span>
+      {% if owner or t.created_by == user.id %}<form method="post" action="{{ url_for('todo_action', tid=t.id, action='delete') }}"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="x" title="Delete" aria-label="Delete">{{ icon('x') }}</button></form>{% endif %}
+    </div>
+    {% else %}<div class="empty">No to-dos. Add one above.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block heading %}Today at the counter{% endblock %}
+{% block sub %}What needs attention, and what is on the list.{% endblock %}
+{% block art %}brake-disc{% endblock %}

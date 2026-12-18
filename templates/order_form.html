@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block body %}
+{% if not suppliers %}<div class="flash warn">Add a supplier first. <a href="{{ url_for('suppliers') }}">Go to Suppliers</a></div>{% endif %}
+<div class="card"><div class="row">
+  <div class="field l"><label>Supplier *</label><select id="supplier"><option value="">Choose…</option>{% for s in suppliers %}<option value="{{ s.id }}" data-lead="{{ s.lead_days }}">{{ s.name }}</option>{% endfor %}</select></div>
+  {% if arrived %}<input type="hidden" id="order_date" value="{{ today }}"><input type="hidden" id="expected" value="{{ today }}">
+  <div class="field m"><label>Supplier invoice no.</label><input id="invoice_no" maxlength="60"></div>
+  <div class="field s" style="width:170px"><label>Invoice total (to double-check)</label><input type="number" step="0.01" min="0" id="invoice_total"></div>
+  {% else %}<div class="field m"><label>Date ordered</label><input type="date" id="order_date" value="{{ today }}"></div>
+  <div class="field m"><label>Expected to arrive *</label><input type="date" id="expected"></div>{% endif %}
+  <div class="grow"><label>Notes (optional)</label><input id="notes" maxlength="300"></div>
+</div></div>
+<details id="newsup" class="card" style="margin-top:10px"><summary style="cursor:pointer;color:var(--link)"><b>{{ icon('plus') }}New supplier</b> (if you bought from someone not in the list)</summary>
+  <div class="row" style="margin-top:10px"><div class="field l"><label>Supplier name *</label><input id="ns_name" maxlength="80"></div>
+    <div class="field m"><label>Their VAT number</label><input id="ns_vat_number" maxlength="30"></div><div class="field m"><label>Phone</label><input id="ns_phone" maxlength="40"></div>
+    <div class="field l"><label>Address</label><input id="ns_address" maxlength="160"></div><button class="btn pri" id="ns_save" type="button">Save supplier</button></div>
+  <p class="sub" style="margin:6px 0 0">The VAT number is on their invoice. The accountant needs it to claim the VAT back. More details can be added later on the Suppliers page.</p>
+  <p id="ns_err" style="color:var(--bad);font-weight:600;margin:6px 0 0"></p></details>
+<h2>1. {{ 'Find each part that arrived' if arrived else 'Find the parts you ordered' }}</h2>
+<p class="sub">Fast way: type or scan the part number and press <b>Enter</b> to add it, type the quantity, press <b>Enter</b> again, and carry on with the next part.</p>
+<div class="row"><div class="field l"><label>Part number, factory number or name</label><input id="q" autocomplete="off" placeholder="Start typing…"></div><span class="sub" id="more"></span></div>
+<div class="tablewrap" style="margin-top:8px"><table class="pick"><thead><tr><th>Part Number</th><th>Part Name</th><th>Brand</th><th>In stock</th><th>Cost</th><th></th></tr></thead><tbody id="found"></tbody></table></div>
+<details id="newpart" class="card" style="margin-top:10px"><summary style="cursor:pointer;color:var(--link)"><b>{{ icon('plus') }}Add a new part</b> (if it is not in the list yet)</summary>
+  <div class="row" style="margin-top:10px">
+    <div class="field m"><label>Part number *</label><input id="np_part_number"></div><div class="field l"><label>Part name *</label><input id="np_name"></div>
+    <div class="field s" style="width:140px"><label>Brand</label><input id="np_brand" list="brands"><datalist id="brands">{% for b in brands %}<option>{{ b }}</option>{% endfor %}</datalist></div>
+    <div class="field m"><label>Factory number</label><input id="np_factory_number"></div>
+    <div class="field s" style="width:140px"><label>Category</label><input id="np_category" list="cats"><datalist id="cats">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</datalist></div>
+    <div class="field m"><label>Alternative part numbers</label><input id="np_alt_numbers" maxlength="400" placeholder="optional"></div>
+    <div class="field s"><label>Cost ({{ vat.cost_note }}) *</label><input type="number" step="0.01" min="0" id="np_cost"></div><div class="field s"><label>Selling price{{ ' (' ~ vat.price_note ~ ')' if vat.reg }} (leave empty: worked out from cost)</label><input type="number" step="0.01" min="0" id="np_price" placeholder="auto"></div>
+    <button class="btn pri" id="np_save">Save and add to order</button>
+  </div><p id="np_err" style="color:var(--bad);font-weight:600;margin:6px 0 0"></p></details>
+<details class="card" style="margin-top:10px"><summary style="cursor:pointer;color:var(--link)"><b>Paste lines from the supplier invoice</b> (quickest for a big delivery)</summary>
+  <p class="sub" style="margin:10px 0 6px">Copy the lines from the invoice (email, PDF or Excel) and paste them here. Each line needs the part number first, then the quantity, then the cost. Parts already in the list are added for you.</p>
+  <textarea id="paste" rows="5" placeholder="2630035505   6   45.00"></textarea>
+  <p style="margin:8px 0 0"><button class="btn" id="paste_go" type="button">Add these lines</button></p>
+  <div id="paste_out" style="margin-top:8px"></div></details>
+<h2>2. {{ 'What arrived' if arrived else 'This order' }}</h2>
+<div class="flash bad" id="alert" hidden></div>
+<div class="tablewrap"><table><thead><tr><th>Part Number</th><th>Part Name</th><th>Brand</th><th>{{ 'Qty arrived' if arrived else 'Qty ordered' }}</th><th>Cost each ({{ vat.cost_note }})</th><th>Amount</th><th></th></tr></thead><tbody id="lines"></tbody>
+  <tfoot><tr><td colspan="5" class="right"><b>ORDER TOTAL</b></td><td class="n total" id="tot"></td><td></td></tr></tfoot></table></div>
+<p class="right"><a class="btn" href="{{ url_for('orders') }}">Cancel</a> <button class="btn pri big" id="save" data-now="{{ 1 if arrived else 0 }}">{{ icon('check') }}{{ 'Add to stock' if arrived else 'Save order' }}</button></p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='common.js') }}"></script><script src="{{ url_for('static', filename='order.js') }}"></script>{% endblock %}
+{% block heading %}{{ 'Stock arrived' if arrived else 'Log a supplier order' }}{% endblock %}
+{% block sub %}{{ 'Type or scan what came in. It goes straight into stock.' if arrived else 'Do this when you place an order. The Home page then reminds everyone when it is due.' }}{% endblock %}
+{% block art %}belt{% endblock %}

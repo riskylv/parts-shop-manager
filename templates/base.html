@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf_token }}"><meta name="author" content="{{ app_author }}">
+<title>{% block title %}{{ self.heading()|striptags|trim }} | {{ st.shop_name }}{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='app.ico') }}?v={{ app_version }}"><link rel="icon" type="image/png" href="{{ url_for('static', filename='app-icon.png') }}?v={{ app_version }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ app_version }}">
+</head><body class="t-{{ theme }}{{ ' t-b' if theme == 'd' }}{{ ' calm' if st.motion == '0' }}">
+<!-- {{ st.shop_name }} shop system v{{ app_version }}. Designed and built by {{ app_author }} <{{ app_contact }}>. -->
+{% if user %}
+<div class="shell">
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="{{ url_for('home') }}"><span class="mark"></span>{{ st.shop_name }}</a>
+  {% macro item(key, endpoint, label, ic) %}<a class="item {{ 'on' if nav == key }}" href="{{ url_for(endpoint) }}">{{ icon(ic) }}{{ label }}</a>{% endmacro %}
+  {{ item('home', 'home', 'Home', 'home') }}{{ item('sale', 'sale', 'Part Sale', 'cart') }}{{ item('sales', 'sales', 'Sales' if owner else 'My Sales', 'receipt') }}
+  {{ item('returns', 'returns_list', 'Returns', 'arrow-left') }}{{ item('stock', 'stock', 'Stock', 'box') }}{{ item('orders', 'orders', 'Supplier Orders', 'truck') }}{{ item('suppliers', 'suppliers', 'Suppliers', 'user') }}
+  {% if not owner %}{% if can('expenses') %}{{ item('expenses', 'expenses', 'Expenses', 'wallet') }}{% endif %}{{ item('send', 'send_reports', 'Send Reports', 'lock') }}{% endif %}
+  <span class="gap"></span>
+  {% if owner %}<span class="own">Owner</span>
+  {{ item('dashboard', 'dashboard', 'Dashboard', 'chart') }}{{ item('insights', 'insights', 'Insights', 'trend') }}{{ item('expenses', 'expenses', 'Expenses', 'wallet') }}
+  {{ item('report', 'report', 'Reports', 'file') }}{{ item('activity', 'activity', 'Activity', 'clock') }}{{ item('settings', 'settings_page', 'Settings', 'cog') }}{% endif %}
+</nav>
+<div class="main">
+<div class="strip">
+  <a class="brand" href="{{ url_for('home') }}"><span class="mark"></span>{{ st.shop_name }}</a>
+  <span class="who"><span id="clock"></span><span>{{ icon('user') }} <b>{{ user.name }}</b> ({{ user.role|capitalize }})</span>
+    <a href="{{ url_for('account') }}">My sign-in</a><a class="btn sm" href="{{ url_for('logout') }}" title="Go back to the profile screen">{{ icon('lock') }}Lock</a></span>
+</div>
+<header class="banner">
+  <h1 id="pagetitle">{% block heading %}{{ st.shop_name }}{% endblock %}</h1>
+  <p id="pagesub">{% block sub %}{% endblock %}</p>
+  <svg class="banner-art" id="art" aria-hidden="true"><use href="{{ url_for('static', filename='parts.svg') }}#{% block art %}gear{% endblock %}"></use></svg>
+</header>
+<main>
+{% if lic.mode in ['grace', 'readonly'] %}<div class="flash bad">{{ icon('lock') }} {{ lic.message }}{% if owner %} <a href="{{ url_for('settings_page') }}#licence">Open Settings</a>{% else %} Tell the owner.{% endif %}</div>{% endif %}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat if cat in ['good','bad','warn','info'] else 'info' }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</main>
+<footer><span>{{ st.shop_name }}</span>{% if user %}<a href="{{ url_for('problem') }}" style="margin-left:auto;margin-right:14px">Report a problem</a>{% endif %}<button type="button" id="aboutbtn" title="About this system">v{{ app_version }}</button></footer>
+</div></div>
+<dialog id="about">
+  <h3>About this system</h3>
+  <p>{{ st.shop_name }} shop system, version {{ app_version }}.</p>
+  <p>Designed and built by <b>{{ app_author }}</b>.<br>Support: <a href="mailto:{{ app_contact }}">{{ app_contact }}</a></p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" type="button" onclick="document.getElementById('about').close()">Close</button></div>
+</dialog>
+{% else %}
+<main>
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat if cat in ['good','bad','warn','info'] else 'info' }}" style="max-width:410px;margin:16px auto">{{ m }}</div>{% endfor %}{% endwith %}
+{% block heading_hidden %}{% endblock %}
+{{ self.body() }}
+</main>
+{% endif %}
+<script>
+window.SHOP_USER={{ (user.id if user else 0)|tojson }};
+(function(){var idle={{ idle_seconds if user else 0 }};if(!idle)return;var t;function go(){location.href='{{ url_for('logout') }}';}
+function reset(){clearTimeout(t);t=setTimeout(go,idle*1000);}
+['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(function(e){document.addEventListener(e,reset,{passive:true});});reset();})();
+(function(){var c=document.getElementById('clock');if(c){var t=function(){var d=new Date();c.textContent=d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});};t();setInterval(t,30000);}
+var a=document.getElementById('about'),b=document.getElementById('aboutbtn');if(a&&b){b.onclick=function(){a.showModal();};var typed='';document.addEventListener('keydown',function(e){if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||'')))return;typed=(typed+(e.key||'')).slice(-5).toLowerCase();if(typed==='elvin'&&!a.open)a.showModal();});}})();
+</script>
+{% block scripts %}{% endblock %}
+</body></html>

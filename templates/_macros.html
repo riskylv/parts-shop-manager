@@ -1,0 +1,4 @@
+{% macro pill(status) %}<span class="pill {{ {'OK':'good','Low':'warn','Out of stock':'bad','Count needed':'warn','Not counted':'none'}.get(status,'none') }}">{{ status }}</span>{% endmacro %}
+{% macro ostatus(o, today) %}{% if o.status == 'Received' %}<span class="pill good">Received</span>{% elif o.status == 'Cancelled' %}<span class="pill none">Cancelled</span>
+{% elif o.expected_date < today %}<span class="pill bad">Late</span>{% elif o.expected_date == today %}<span class="pill warn">Due today</span>
+{% elif o.status == 'Part received' %}<span class="pill warn">Part received</span>{% else %}<span class="pill none">On its way</span>{% endif %}{% endmacro %}

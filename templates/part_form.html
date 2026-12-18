@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% from "_macros.html" import pill %}{% block body %}
+{% set ro = pid and not can('stock') %}
+<div class="{{ 'grid2' if pid else '' }}">
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <fieldset {{ 'disabled' if ro }} style="border:0;padding:0;margin:0">
+  <div class="row">
+    <div class="field m"><label>Part number *</label><input name="part_number" value="{{ part.part_number if part }}" required></div>
+    <div class="field l"><label>Part name *</label><input name="name" value="{{ part.name if part }}" required></div>
+    <div class="field m"><label>Brand (ORIGINAL, OEM, NG…)</label><input name="brand" value="{{ part.brand if part }}" list="brands"><datalist id="brands">{% for b in brands %}<option>{{ b }}</option>{% endfor %}</datalist></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="field m"><label>Factory number</label><input name="factory_number" value="{{ part.factory_number if part }}"></div>
+    <div class="field m"><label>Category</label><input name="category" value="{{ part.category if part }}" list="cats"><datalist id="cats">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</datalist></div>
+    <div class="field m"><label>Usual supplier</label><select name="supplier_id"><option value="">-</option>{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if part and part.supplier_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="field s"><label>Shelf / bin</label><input name="shelf" value="{{ part.shelf if part }}"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="field s"><label>Cost price ({{ vat.cost_note }}) *</label><input type="number" step="0.01" min="0" name="cost" value="{{ part.cost if part else '' }}" required></div>
+    <div class="field s"><label>Selling price{{ ' (' ~ vat.price_note ~ ')' if vat.reg }} *</label><input type="number" step="0.01" min="0" name="price" value="{{ part.price if part else '' }}" required></div>
+    <div class="field s"><label>Reorder at</label><input type="number" min="0" name="reorder_level" value="{{ part.reorder_level if part else 2 }}"></div>
+  </div>
+  <div class="field" style="margin-top:10px"><label>Alternative part numbers (optional): other numbers that fit the same job, separated by commas</label>
+    <input name="alt_numbers" value="{{ part.alts if part }}" maxlength="400" placeholder="e.g. 2510003011, 25100-03012"></div>
+  <p class="sub">Copy these from the "Alternative part no" box on the supplier's ordering site when you look the part up. The same part number in another brand is linked by itself, so there is nothing to type for that.</p>
+  <div class="field"><label>Vehicles it fits: one per line, as Make, Model, Engine (applies to this part number in every brand)</label>
+    <textarea name="fitment" rows="5" placeholder="HYUNDAI, I20, I20 12 G4LA 1.2">{{ fit }}</textarea></div>
+  </fieldset>
+  {% if not ro %}<p style="margin-bottom:0"><button class="btn pri">Save part</button> <a class="btn" href="{{ url_for('stock') }}">Cancel</a>
+    {% if ask_sure %}<label style="display:inline-flex;margin:0 0 0 14px;color:var(--warn);font-size:1rem;font-weight:600"><input type="checkbox" name="sure" value="1">These prices are right</label>{% endif %}</p>
+  {% else %}<p class="sub" style="margin-bottom:0">Only a manager or the owner can change a part. <a href="{{ url_for('stock') }}">Back to stock</a></p>{% endif %}
+</form>
+{% if pid %}
+<div>
+  <div class="card">
+    <h2>Stock</h2>
+    <p style="font-size:1.3rem;margin:0 0 8px"><b>{{ part.stock if part.tracked else '?' }}</b> in stock {{ pill(part.status) }} {% if part.on_order %}<span class="sub">· {{ part.on_order }} on order</span>{% endif %}</p>
+    <p class="sub">Lowest allowed price: <b>{{ part.lowest|money }}</b>{{ ' incl. VAT' if vat.reg }}. Below R {{ part.cost_floor|num }} the shop loses money.</p>
+    {% if can('stock') %}
+    <form method="post" action="{{ url_for('part_count', pid=pid) }}" class="row" onsubmit="var n=Number(this.counted.value);return n<=300||confirm('You counted '+n+'. Is that right?')">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field s"><label>I counted</label><input type="number" min="0" name="counted" required></div>
+      <div class="grow"><label>Note (optional)</label><input name="note" maxlength="80" placeholder="e.g. Stock-take"></div>
+      <button class="btn pri">Set stock</button>
+    </form>
+    <form method="post" action="{{ url_for('part_remove', pid=pid) }}" style="margin-top:12px" onsubmit="return confirm('Remove this part from the lists? Past sales are kept.')">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn sm danger">Remove this part</button></form>{% endif %}
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Stock history</h2>
+    <div class="scroll" style="max-height:300px"><table><thead><tr><th>When</th><th>What</th><th>Qty</th><th>Who</th></tr></thead><tbody>
+    {% for m in moves %}<tr><td class="nowrap">{{ m.ts[:16] }}</td><td>{{ {'receive':'Received','sale':'Sold','void':'Sale cancelled','count':'Counted','return':'Customer return','supplier_return':'Sent back to supplier'}.get(m.kind, m.kind) }} <span class="sub">{{ m.ref }}</span></td>
+      <td class="n">{{ '%+d'|format(m.qty) }}</td><td>{{ m.who or '' }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No stock movement yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>{% endif %}
+</div>
+{% endblock %}
+{% block heading %}{{ (part.part_number ~ ' ' ~ part.brand) if pid else 'Add a part' }}{% endblock %}
+{% block art %}oil-filter{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}
+<div class="login center"><h1>{{ 'Page not found' if code == 404 else 'That did not work' }}</h1><p>{{ msg }}</p>
+{% if ref %}<p class="sub">Reference: <b>{{ ref }}</b></p>{% endif %}
+<p><a class="btn pri" href="{{ url_for('home') }}">Back to Home</a>{% if user and code == 500 %} <a class="btn" href="{{ url_for('problem', ref=ref or '', page=request.path) }}">Report this problem</a>{% endif %}</p></div>
+{% endblock %}

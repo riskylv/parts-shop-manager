@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block body %}
+<div class="searchbox">
+  <form class="row"><div class="grow"><label>Find the sale the customer is returning from</label>
+    <input name="q" value="{{ term }}" placeholder="Slip number (S000123), part number, part name or customer name" autofocus required></div>
+    <button class="btn pri">{{ icon('search') }}Find the sale</button>{% if term %}<a class="btn" href="{{ url_for('returns_list') }}">Clear</a>{% endif %}</form>
+  <p class="sub" style="margin:8px 0 0">The slip number is printed on the customer's slip. No slip? Search for the part they bought instead.</p>
+</div>
+{% if found is not none %}
+<h2>Sales that match "{{ term }}"</h2>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Slip</th><th style="text-align:left">Part</th><th>Qty</th><th>Price each</th><th>Customer</th><th>Sold by</th><th>Already returned</th><th></th></tr></thead><tbody>
+{% for r in found %}<tr><td class="c nowrap">{{ r.ts[:10]|dmy }}</td><td class="c">{{ slip_no(r.id) }}</td><td>{{ r.name }} <span class="sub">{{ r.part_number }} {{ r.brand }}</span></td><td class="c">{{ r.qty }}</td>
+  <td class="n">{{ r.price|num }}</td><td>{{ r.customer }}</td><td>{{ r.seller }}</td><td class="c">{{ r.returned or '' }}</td>
+  <td class="c">{% if r.returned < r.qty %}<a class="btn sm pri" href="{{ url_for('sale_view', sid=r.id) }}#return">Return</a>{% else %}<span class="sub">all returned</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9" class="empty">No sale in the last 4 months matches that. Check the spelling, or try the part number.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+<h2>{{ 'Returns recorded' if can('approve') else 'Returns I recorded' }}</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Return</th><th>Date</th><th>Slip</th><th>Handled by</th><th>Approved by</th><th>Items</th><th>Refund</th><th>By</th><th style="text-align:left">Reason</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="c">R{{ '%06d'|format(r.id) }}</td><td class="c nowrap">{{ r.ts[:10]|dmy }}</td><td class="c"><a href="{{ url_for('sale_view', sid=r.sale_id) }}">{{ slip_no(r.sale_id) }}</a></td>
+  <td>{{ r.who }}</td><td>{{ r.approver or '' }}</td><td class="c">{{ r.units }}{% if r.faulty %} <span class="pill warn">faulty</span>{% endif %}</td><td class="n"><b>{{ r.total|num }}</b></td><td class="c">{{ r.refund_method }}</td><td>{{ r.reason }}</td>
+  <td class="c"><a class="btn sm" href="{{ url_for('return_view', rid=r.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="10" class="empty">No returns yet.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 id="faulty">{{ icon('box') }}Faulty items kept aside</h2>
+<p class="sub">Returned goods that could not go back on the shelf. A manager or the owner decides what happens to each one.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Returned</th><th style="text-align:left">Part</th><th>Qty</th><th>Supplier</th><th style="text-align:left">Reason</th><th>Status</th>{% if can('stock') %}<th>Change</th>{% endif %}</tr></thead><tbody>
+{% for l in faulty %}<tr><td class="c nowrap">{{ l.ts[:10]|dmy }}</td><td>{{ l.name }} <span class="sub">{{ l.part_number }} {{ l.brand }}</span></td><td class="c">{{ l.qty }}</td><td class="c">{{ l.supplier or '' }}</td><td>{{ l.reason }}</td>
+  <td class="c"><span class="pill {{ 'warn' if l.faulty_status == 'Holding' else 'none' }}">{{ 'Waiting' if l.faulty_status == 'Holding' else l.faulty_status }}</span></td>
+  {% if can('stock') %}<td class="c"><form method="post" action="{{ url_for('faulty_update', lid=l.id) }}" class="row" style="gap:6px;justify-content:center;flex-wrap:nowrap"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <button class="btn sm" name="status" value="Sent to supplier">Sent to supplier</button><button class="btn sm" name="status" value="Written off">Written off</button></form></td>{% endif %}</tr>
+{% else %}<tr><td colspan="7" class="empty">No faulty items.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block heading %}Returns{% endblock %}
+{% block sub %}Record goods a customer brings back, and refund them.{% endblock %}
+{% block art %}spark-plug{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% block body %}
+<p class="noprint center"><button class="btn pri" onclick="window.print()">{{ icon('print') }}Print slip</button> <a class="btn" href="{{ url_for('sales', day=s.ts[:10]) }}">Back to sales</a>
+  {% if can_return %}<a class="btn" href="#return">Return items</a>{% endif %}</p>
+<div class="slip">
+  <h1>{{ st.shop_name }}</h1>
+  {% if st.shop_address or st.shop_phone %}<p class="center sub" style="margin:2px 0">{{ st.shop_address }}{{ ', ' if st.shop_address and st.shop_phone }}{{ st.shop_phone }}</p>{% endif %}
+  {% if vat_total > 0 %}<p class="center" style="margin:6px 0"><b>TAX INVOICE</b>{% if st.vat_number %} &nbsp; VAT no. {{ st.vat_number }}{% endif %}</p>{% endif %}
+  <p class="center sub">Slip {{ slip_no(s.id) }}, {{ s.ts[:10]|dmy }} {{ s.ts[11:16] }}, served by {{ s.seller }}</p>
+  {% if s.voided %}<p class="center"><span class="void">CANCELLED</span></p>{% endif %}
+  {% if s.customer %}<p>Customer: <b>{{ s.customer }}</b></p>{% endif %}
+  <table><thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
+  {% for l in lines %}<tr><td>{{ l.name }}<br><span class="sub">{{ l.part_number }} {{ l.brand }}</span></td><td class="c">{{ l.qty }}</td><td class="n">{{ l.price|num }}</td><td class="n">{{ (l.qty * l.price)|num }}</td></tr>{% endfor %}
+  </tbody><tfoot>
+  {% if vat_total > 0 %}<tr><td colspan="3" class="right">Total before VAT</td><td class="n">{{ (total - vat_total)|num }}</td></tr>
+  <tr><td colspan="3" class="right">VAT ({{ '%g'|format(lines[0].vat * 100) }}%)</td><td class="n">{{ vat_total|num }}</td></tr>{% endif %}
+  <tr><td colspan="3" class="right"><b>TOTAL{{ ' (incl. VAT)' if vat_total > 0 }}</b></td><td class="n total">{{ total|money }}</td></tr></tfoot></table>
+  <p>Paid by: <b>{{ s.payment }}</b></p><p class="center sub">Thank you. Keep this slip: it is needed for returns.</p>
+</div>
+{% if rets %}
+<div class="card noprint" style="max-width:560px;margin:18px auto"><h3>Returns against this slip</h3>
+  <table><tbody>{% for r in rets %}<tr><td><a href="{{ url_for('return_view', rid=r.id) }}">R{{ '%06d'|format(r.id) }}</a></td><td>{{ r.ts[:10]|dmy }}</td><td>{{ r.who }}</td><td>{{ r.reason }}</td><td class="n">{{ r.total|num }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% if can_return %}
+<form method="post" action="{{ url_for('sale_return', sid=s.id) }}" class="card noprint" id="return" style="max-width:760px;margin:18px auto" onsubmit="return confirm('Record this return and refund the customer?')">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <h2>{{ icon('receipt') }}Return items</h2>
+  <p class="sub">Type how many of each item the customer brought back, and say whether it can go back on the shelf.</p>
+  <table><thead><tr><th>Part</th><th>Sold</th><th>Already returned</th><th>Returning now</th><th>Condition</th><th>Refund each</th></tr></thead><tbody>
+  {% for l in lines %}<tr><td>{{ l.name }}<br><span class="sub">{{ l.part_number }} {{ l.brand }}</span></td><td class="c">{{ l.qty }}</td><td class="c">{{ l.returned or '' }}</td>
+    <td class="c">{% if l.qty > l.returned %}<input type="number" name="ret_{{ l.id }}" min="0" max="{{ l.qty - l.returned }}" value="0" style="width:80px" aria-label="Returning now">{% else %}all returned{% endif %}</td>
+    <td class="c">{% if l.qty > l.returned %}<select name="cond_{{ l.id }}" style="width:auto" aria-label="Condition"><option value="restock">Good: back on the shelf</option><option value="faulty">Faulty: keep aside</option></select>{% endif %}</td>
+    <td class="n">{{ l.price|num }}</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="row" style="margin-top:12px">
+    <div class="grow"><label>Reason for the return *</label><input name="reason" required maxlength="200" placeholder="e.g. Wrong part for the car"></div>
+    <div class="field s" style="width:150px"><label>Refund by</label><select name="refund_method">{% for p in payments %}<option {{ 'selected' if p == s.payment }}>{{ p }}</option>{% endfor %}</select></div>
+    {% if need_pw %}<div class="field m"><label>Manager or owner password *</label><input type="password" name="owner_password" required autocomplete="one-time-code"></div>{% endif %}
+    <button class="btn pri">Record return</button>
+  </div>
+  {% if too_old %}<p class="flash warn" style="margin:10px 0 0">This sale is older than the shop's {{ st.return_days }}-day return period, so a manager or the owner must approve the refund.</p>{% endif %}
+  {% if need_pw %}<p class="sub" style="margin-bottom:0">A manager or the owner types their password here to approve the refund.</p>{% endif %}
+</form>
+{% endif %}
+{% if owner %}
+<div class="card noprint" style="max-width:760px;margin:18px auto">
+  <h3>Owner details</h3>
+  <table><thead><tr><th>Part</th><th>Full price</th><th>Charged</th><th>Before VAT</th><th>Cost</th><th>Profit</th><th>Check</th></tr></thead><tbody>
+  {% for l in lines %}<tr><td>{{ l.part_number }} {{ l.brand }}</td><td class="n">{{ l.full_price|num }}</td><td class="n">{{ l.price|num }}</td><td class="n">{{ (l.price / (1 + l.vat))|num }}</td><td class="n">{{ l.cost|num }}</td>
+    <td class="n">{{ (l.qty * (l.price / (1 + l.vat) - l.cost))|num }}</td><td class="c"><span class="pill {{ 'good' if l.flag == 'OK' else 'warn' if l.flag == 'BELOW TARGET' else 'bad' }}">{{ l.flag }}</span></td></tr>{% endfor %}
+  </tbody></table>
+  {% if s.reason %}<p>Reason given: <b>{{ s.reason }}</b></p>{% endif %}{% if s.approver %}<p>Approved by: <b>{{ s.approver }}</b></p>{% endif %}
+</div>
+{% endif %}
+{% if s.voided and can('void') %}<p class="center noprint">Cancelled by {{ s.voider }} on {{ s.voided_at }}: {{ s.void_reason }}</p>{% endif %}
+{% if can('void') and not s.voided %}
+<div class="card noprint" style="max-width:760px;margin:18px auto">
+  <h3>Fix this sale</h3>
+  <form method="post" action="{{ url_for('sale_payment', sid=s.id) }}" class="row" style="margin-bottom:12px"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="field m"><label>Paid a different way? Change it:</label><select name="payment">{% for p in payments %}<option {{ 'selected' if p == s.payment }}>{{ p }}</option>{% endfor %}</select></div><button class="btn">Change payment method</button></form>
+  {% if not rets %}
+  <form method="post" action="{{ url_for('sale_void', sid=s.id) }}" class="row" onsubmit="return confirm('Cancel this whole sale and put the stock back?')">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="grow"><label>Cancel the whole sale (a mistake at the till). For a customer bringing goods back, use Return items instead. Reason:</label><input name="reason" required maxlength="200"></div>
+    <button class="btn danger">Cancel sale</button></form>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block heading %}Slip {{ slip_no(s.id) }}{% endblock %}
+{% block art %}spark-plug{% endblock %}

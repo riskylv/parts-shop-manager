@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block body %}
+<p class="noprint center"><button class="btn pri" onclick="window.print()">{{ icon('print') }}Print quote</button> <a class="btn" href="{{ url_for('sale') }}">Back to the sale</a></p>
+<div class="slip">
+  <h1>{{ st.shop_name }}</h1>
+  {% if st.shop_address or st.shop_phone %}<p class="center sub" style="margin:2px 0">{{ st.shop_address }}{{ ', ' if st.shop_address and st.shop_phone }}{{ st.shop_phone }}</p>{% endif %}
+  <p class="center" style="margin:6px 0"><b>QUOTE</b>{% if vat_total > 0 and st.vat_number %} &nbsp; VAT no. {{ st.vat_number }}{% endif %}</p>
+  <p class="center sub">{{ today|dmy }}, prepared by {{ user.name }}{% if customer %}, for {{ customer }}{% endif %}</p>
+  <table><thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
+  {% for l in lines %}<tr><td>{{ l.name }}<br><span class="sub">{{ l.part_number }} {{ l.brand }}</span></td><td class="c">{{ l.qty }}</td><td class="n">{{ l.charge|num }}</td><td class="n">{{ (l.qty * l.charge)|num }}</td></tr>{% endfor %}
+  </tbody><tfoot>
+  {% if vat_total > 0 %}<tr><td colspan="3" class="right">VAT included ({{ '%g'|format(vat_rate * 100) }}%)</td><td class="n">{{ vat_total|num }}</td></tr>{% endif %}
+  <tr><td colspan="3" class="right"><b>TOTAL{{ ' (incl. VAT)' if vat_total > 0 }}</b></td><td class="n total">{{ total|money }}</td></tr></tfoot></table>
+  <p class="center sub">This is a quote, not a receipt. Prices are valid until {{ valid|dmy }}, while stock lasts.</p>
+</div>
+{% endblock %}
+{% block heading %}Quote{% endblock %}
+{% block art %}spark-plug{% endblock %}

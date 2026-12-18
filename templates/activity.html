@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<form class="row mid" style="justify-content:center;margin-bottom:12px"><select name="what" style="width:260px" onchange="this.form.submit()"><option value="">Everything</option>{% for k in kinds %}<option {{ 'selected' if what == k }}>{{ k }}</option>{% endfor %}</select></form>
+<div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th style="text-align:left">Details</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="c nowrap">{{ r.ts[:16] }}</td><td class="c">{{ r.who or '-' }}</td><td class="c">{{ r.action }}</td><td>{{ r.detail }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Nothing yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block heading %}Activity log{% endblock %}
+{% block sub %}Who did what, and when. Nothing here can be edited or deleted. Showing the latest 400.{% endblock %}
+{% block art %}coil{% endblock %}

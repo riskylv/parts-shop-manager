@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block body %}
+<div class="grid2">
+<div>
+  <form class="row mid" style="margin-bottom:10px"><label style="margin:0">Month</label><input type="month" name="month" value="{{ month }}" style="width:170px" onchange="this.form.submit()">
+    <span class="grow"></span><span class="total">{{ total|money }}</span></form>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th>Ref</th><th>Amount paid</th><th>VAT in it</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td class="c nowrap">{{ r.date|dmy }}</td><td>{{ r.category }}</td><td>{{ r.description }}</td><td class="c">{{ r.paid_by }}</td><td>{{ r.ref }}</td><td class="n">{{ r.amount|num }}</td><td class="n">{{ (r.amount * r.vat / (1 + r.vat))|num if r.vat else '' }}</td>
+    <td class="c"><form method="post" action="?month={{ month }}" onsubmit="return confirm('Delete this expense?')"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn sm danger" name="delete" value="{{ r.id }}">{{ icon('x') }}</button></form></td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No expenses recorded for this month.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<div>
+  <form method="post" action="?month={{ month }}" class="card" onsubmit="var a=Number(this.amount.value),d=new Date(this.date.value),n=new Date(),w=[];if(a>20000)w.push('The amount is R '+a.toLocaleString()+'.');if(d>n)w.push('The date is in the future.');if((n-d)/864e5>60)w.push('The date is more than two months ago.');return !w.length||confirm('Please check:\n\n'+w.join('\n')+'\n\nSave it?')">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}"><h2>Add an expense</h2>
+    <div class="row"><div class="field m"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
+      <div class="grow"><label>Category *</label><select name="category" required><option value="">Choose…</option>{% for c in cats %}<option>{{ c }}</option>{% endfor %}</select></div></div>
+    <div class="field" style="margin-top:8px"><label>Description</label><input name="description"></div>
+    <div class="row" style="margin-top:8px"><div class="field s" style="width:140px"><label>Amount (R) *</label><input type="number" step="0.01" min="0.01" name="amount" required></div>
+      <div class="field s" style="width:130px"><label>Paid by</label><select name="paid_by">{% for p in payments %}<option>{{ p }}</option>{% endfor %}</select></div>
+      <div class="grow"><label>Receipt / reference</label><input name="ref" maxlength="60"></div></div>
+    {% if vat.reg %}<div class="field" style="margin-top:8px"><label>Does the slip or invoice show VAT?</label><select name="has_vat"><option value="0">No, or not sure</option><option value="1">Yes: the amount includes {{ vat.pct }}% VAT</option></select></div>
+    <p class="sub" style="margin:4px 0 0">Mark "Yes" only when the slip is a tax invoice. This lets the accountant claim the VAT back.</p>{% endif %}
+    <p style="margin-bottom:0"><button class="btn pri">Save expense</button></p>
+  </form>
+  {% if by_cat %}<div class="card" style="margin-top:16px"><h2>This month by category</h2><table><tbody>
+    {% for c in by_cat %}<tr><td>{{ c.category }}</td><td class="n">{{ c.amount|num }}</td><td style="width:40%"><div class="bar"><i style="width:{{ (c.amount / total * 100) if total else 0 }}%"></i></div></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div></div>
+{% endblock %}
+{% block heading %}Expenses{% endblock %}
+{% block sub %}{% if boss %}Running costs of the shop (rent, wages, electricity…). Stock you buy is tracked under Supplier Orders, not here.{% else %}Record what the shop paid for (not stock: that goes under Supplier Orders). You see only the expenses you typed in.{% endif %}{% endblock %}
+{% block art %}battery{% endblock %}

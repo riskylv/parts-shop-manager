@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block body %}
+<div class="gridhalf">
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="kind" value="pdf">
+  <h2>{{ icon('lock') }}Owner report (password-protected PDF)</h2>
+  <p>Business health, sales, profit, expenses, discounts by staff member, sales below the allowed price, stock value, order suggestions and slow stock.</p>
+  <div class="row"><div class="field m"><label>From</label><input type="date" name="start" id="s1" value="{{ this_s }}" required></div><div class="field m"><label>To</label><input type="date" name="end" id="e1" value="{{ this_e }}" required></div>
+    <button type="button" class="btn sm" onclick="s1.value='{{ this_s }}';e1.value='{{ this_e }}'">This month</button><button type="button" class="btn sm" onclick="s1.value='{{ last_s }}';e1.value='{{ last_e }}'">Last month</button></div>
+  <div class="field l" style="margin-top:10px"><label>Password to open the PDF (at least 6 characters)</label><input type="password" name="password" minlength="6" required autocomplete="new-password"></div>
+  <p class="sub">The file cannot be opened without this password. Tell it to the owner separately (a phone call, not the same message as the file). It is not saved anywhere, so choose one you will remember.</p>
+  <button class="btn pri big">{{ icon('download') }}Download owner report</button>
+</form>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="kind" value="xlsx">
+  <h2>{{ icon('file') }}Accountant pack (Excel)</h2>
+  <p>One workbook with everything the accountant needs for the period, already added up and cross-checked, so they spend their time checking instead of typing.</p>
+  <ul style="margin:0 0 10px 18px;padding:0;line-height:1.6">
+    <li><b>Summary:</b> income statement, VAT working, money received, stock, and a list of things worth a look</li>
+    <li><b>Monthly</b> and <b>Daily takings</b>, for checking against the bank statement and the till</li>
+    <li><b>Sales</b> and <b>Credit notes</b>, with VAT split out on every slip</li>
+    <li><b>Purchases</b> and <b>Expenses</b>, with VAT, by supplier invoice and by category</li>
+    <li><b>Stock on hand</b> at the end of the period, stock counts and cancelled sales</li>
+  </ul>
+  <div class="row"><div class="field m"><label>From</label><input type="date" name="start" id="s2" value="{{ last_s }}" required></div><div class="field m"><label>To</label><input type="date" name="end" id="e2" value="{{ last_e }}" required></div></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn sm" onclick="s2.value='{{ last_s }}';e2.value='{{ last_e }}'">Last month</button><button type="button" class="btn sm" onclick="s2.value='{{ two_s }}';e2.value='{{ last_e }}'">Last 2 months (VAT period)</button>
+    <button type="button" class="btn sm" onclick="s2.value='{{ year_s }}';e2.value='{{ last_e }}'">Last 12 months</button><button type="button" class="btn sm" onclick="s2.value='{{ this_s }}';e2.value='{{ this_e }}'">This month so far</button></div>
+  {% if st.report_password %}<p><label style="color:var(--ink);font-size:1rem;display:inline-flex"><input type="checkbox" name="lock" value="1" checked>Lock the file with the report password (it then only opens with that password)</label></p>
+  {% else %}<p class="sub">This file is <b>not</b> locked. Set a report password on Settings to lock it. It names customers and staff, so send it only to the accountant.</p>{% endif %}
+  <button class="btn pri big">{{ icon('download') }}Download accountant pack</button>
+</form>
+</div>
+{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block art %}fuel-filter{% endblock %}

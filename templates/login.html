@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block body %}
+<div class="who-wrap">
+  <h1 class="who-title">{{ st.shop_name }}</h1>
+  <p class="sub center" style="font-size:1.05rem">Tap your name to start</p>
+  <div class="who-grid">
+    {% for p in people %}
+    <button type="button" class="who" data-user="{{ p.username }}" data-name="{{ p.name }}" data-mode="{{ 'pin' if p.has_pin and p.role != 'owner' else 'password' }}">
+      <span class="avatar {{ p.role }}">{{ p.name[:1]|upper }}{{ (p.name.split()[1][:1]|upper) if p.name.split()|length > 1 else '' }}</span>
+      <span class="who-name">{{ p.name }}</span><span class="who-role">{{ p.role|title }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+<dialog id="signin">
+  <form method="post" id="signform" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="username" id="s_user"><input type="hidden" name="pin" id="s_pin">
+    <h3 id="s_title"></h3>
+    <div id="pinbox">
+      <p class="sub" style="margin-top:0">Type your 4-digit PIN</p>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="pad">{% for k in ['1','2','3','4','5','6','7','8','9','Clear','0','Back'] %}<button type="button" data-k="{{ k }}">{{ k }}</button>{% endfor %}</div>
+      <p style="margin:12px 0 0;text-align:center"><button type="button" class="btn sm" id="usepw">Use my password instead</button></p>
+    </div>
+    <div id="pwbox" hidden>
+      <div class="field"><label>Password</label><input type="password" name="password" id="s_pw" autocomplete="current-password"></div>
+      <p class="sub" id="pwhint"></p>
+      <button class="btn pri big" style="width:100%">Log in</button>
+    </div>
+    <p style="margin:14px 0 0;text-align:center"><button type="button" class="btn sm" id="s_cancel">Cancel</button></p>
+  </form>
+</dialog>
+<script>
+(function(){
+  var dlg=document.getElementById('signin'),pin='',dots=document.querySelectorAll('.dots i');
+  function show(){dots.forEach(function(d,i){d.className=i<pin.length?'on':'';});}
+  function mode(m,owner){document.getElementById('pinbox').hidden=m!=='pin';document.getElementById('pwbox').hidden=m==='pin';
+    document.getElementById('pwhint').textContent=m==='pin'?'':(owner?'':'Ask the owner to set a 4-digit PIN for you, so next time is one tap and four digits.');
+    if(m!=='pin')setTimeout(function(){document.getElementById('s_pw').focus();},50);}
+  function open(btn){pin='';show();document.getElementById('s_user').value=btn.dataset.user;document.getElementById('s_pw').value='';
+    document.getElementById('s_title').textContent=btn.dataset.name;mode(btn.dataset.mode,btn.querySelector('.avatar').classList.contains('owner'));dlg.showModal();}
+  function key(k){if(document.getElementById('pinbox').hidden)return;
+    if(k==='Clear')pin='';else if(k==='Back')pin=pin.slice(0,-1);else if(/^\d$/.test(k)&&pin.length<4)pin+=k;show();
+    if(pin.length===4){document.getElementById('s_pin').value=pin;document.getElementById('signform').submit();}}
+  document.querySelectorAll('.who').forEach(function(b){b.onclick=function(){open(b);};});
+  document.querySelectorAll('.pad button').forEach(function(b){b.onclick=function(){key(b.dataset.k);};});
+  document.addEventListener('keydown',function(e){if(!dlg.open)return;if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace'&&!document.getElementById('pinbox').hidden){e.preventDefault();key('Back');}});
+  document.getElementById('usepw').onclick=function(){mode('password',false);document.getElementById('pwhint').textContent='';};
+  document.getElementById('s_cancel').onclick=function(){dlg.close();};
+  var pick={{ pick|tojson }};if(pick){var b=document.querySelector('.who[data-user="'+pick.replace(/[^a-z0-9_.@-]/gi,'')+'"]');if(b)open(b);}
+})();
+</script>
+{% endblock %}

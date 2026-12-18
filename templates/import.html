@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:980px;margin:0 auto">
+{% if result %}
+  <div class="flash good">Done: {{ result.added }} parts added{% if result.fits %}, {{ result.fits }} car/engine links{% endif %}{% if result.updated %}, {{ result.updated }} updated{% endif %}{% if result.skipped %}, {{ result.skipped }} rows left out (no part number or name, or already in the list){% endif %}.</div>
+  {% if result.noprice %}<div class="flash warn">{{ result.noprice }} part(s) have no selling price, or one below cost. Find them on the Stock page and fix the price before selling them.</div>{% endif %}
+  <p>Stock levels show "?" until the parts are counted or sold. Staff can now search for these parts on Part Sale.</p>
+  <p><a class="btn pri" href="{{ url_for('stock') }}">See the parts</a> <a class="btn" href="{{ url_for('parts_import') }}">Load another file</a></p>
+{% elif preview %}
+  <h2 style="margin-top:0">Check the columns</h2>
+  <p>Found <b>{{ preview.total }}</b> rows. The app guessed what each column is: check the guesses against the sample below, then press Load.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="step" value="go">
+    <input type="hidden" name="ext" value="{{ preview.ext }}"><input type="hidden" name="header_row" value="{{ preview.header_row }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 16px">
+    {% for c in cols %}<div class="field"><label>{{ c }}{{ ' *' if loop.index <= 2 }}</label><select name="col_{{ loop.index0 }}"><option value="-1">(not in this file)</option>
+      {% for k, h in preview.head %}<option value="{{ k }}" {{ 'selected' if preview.guess.get(c) == k }}>{{ h }}</option>{% endfor %}</select></div>{% endfor %}
+    </div>
+    <div class="tablewrap" style="margin:16px 0"><table><thead><tr>{% for k, h in preview.head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in preview.sample %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px">
+      {% if preview.one_price %}<div class="field"><label>The file has one price. It is:</label><select name="price_is"><option value="cost">What the shop pays (cost price)</option><option value="selling">What the customer pays (selling price)</option></select></div>{% endif %}
+      <div class="field"><label>Selling prices</label><select name="auto_price"><option value="0">Use the file's selling price; work it out only where missing</option><option value="1">Work out every selling price from the cost ({{ margin }}% profit, rounded up to R 5)</option></select></div>
+      <div class="field"><label>Brand, if the file has no brand column</label><input name="brand_all" placeholder="e.g. OEM" maxlength="30"></div>
+      <div class="field"><label>Supplier of these parts</label><select name="supplier_id"><option value="0">(none)</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Parts already in the app</label><select name="overwrite"><option value="0">Leave them as they are</option><option value="1">Update their name and prices from this file</option></select></div>
+    </div>
+    <p style="margin-bottom:0"><button class="btn pri big">Load the parts</button> <a class="btn" href="{{ url_for('parts_import') }}">Choose another file</a></p>
+  </form>
+{% else %}
+  <h2 style="margin-top:0">Load a whole parts list at once</h2>
+  <p>Ask the supplier (for example your Parts Mall rep) for their <b>price list or parts catalogue in Excel or CSV</b>. Load it here as it is: no retyping, and no need to change the headings.</p>
+  <ol style="line-height:1.8;margin:0 0 14px 18px;padding:0"><li>Choose the file and press <b>Next</b>.</li><li>Check that the app found the right columns.</li><li>Press <b>Load the parts</b>. Thousands of parts take a few seconds.</li></ol>
+  <form method="post" enctype="multipart/form-data" class="row"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="grow"><input type="file" name="file" accept=".xlsx,.csv,.txt" required></div><button class="btn pri">Next</button></form>
+  <p class="sub" style="margin-top:14px">Stock quantities are never set by a list: parts show "?" until counted or sold. Old .xls files: open in Excel and save as .xlsx first. Making your own list instead? <a href="{{ url_for('parts_template') }}">Download a blank template</a>.</p>
+{% endif %}
+</div>
+{% endblock %}
+{% block heading %}Load a parts list{% endblock %}
+{% block sub %}From a supplier's price list or catalogue, so nobody has to type parts in one by one.{% endblock %}
+{% block art %}air-filter{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import ostatus %}{% block body %}
+<div class="row mid" style="margin-bottom:12px">
+  <a class="btn {{ 'pri' if show == 'open' }}" href="?show=open">Still to arrive</a><a class="btn {{ 'pri' if show != 'open' }}" href="?show=all">All orders</a>
+  <span class="grow"></span><a class="btn pri" href="{{ url_for('order_new', arrived=1) }}">{{ icon('truck') }}Stock arrived</a><a class="btn" href="{{ url_for('order_new') }}">{{ icon('list') }}Log a new order</a>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Order</th><th>Supplier</th><th>Ordered</th><th>Expected</th><th>Parts</th><th>Received</th><th>Value</th><th>Status</th><th></th></tr></thead><tbody>
+{% for o in rows %}<tr><td class="c">#{{ o.id }}</td><td><b>{{ o.supplier }}</b></td><td class="c">{{ o.order_date|dmy }}</td><td class="c"><b>{{ o.expected_date|dmy }}</b></td>
+  <td class="c">{{ o.n_lines }} lines, {{ o.units }} items</td><td class="c">{{ o.got }} of {{ o.units }}</td><td class="n">{{ o.value|num }}</td><td class="c">{{ ostatus(o, today) }}</td>
+  <td class="c"><a class="btn sm {{ 'pri' if o.status in ['Ordered','Part received'] }}" href="{{ url_for('order_view', oid=o.id) }}">{{ 'Receive' if o.status in ['Ordered','Part received'] else 'Open' }}</a></td></tr>
+{% else %}<tr><td colspan="9" class="empty">{{ 'Nothing is on its way. Log an order when you place one with a supplier.' if show == 'open' else 'No orders yet.' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block heading %}Supplier Orders{% endblock %}
+{% block art %}belt{% endblock %}

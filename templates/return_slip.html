@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+<p class="noprint center"><button class="btn pri" onclick="window.print()">{{ icon('print') }}Print refund slip</button> <a class="btn" href="{{ url_for('returns_list') }}">All returns</a>
+  <a class="btn" href="{{ url_for('sale_view', sid=r.sale_id) }}">Original slip</a></p>
+<div class="slip">
+  <h1>{{ st.shop_name }}</h1>
+  {% if st.shop_address or st.shop_phone %}<p class="center sub" style="margin:2px 0">{{ st.shop_address }}{{ ', ' if st.shop_address and st.shop_phone }}{{ st.shop_phone }}</p>{% endif %}
+  <p class="center" style="margin:6px 0"><b>{{ 'CREDIT NOTE' if vat_total > 0 else 'REFUND SLIP' }}</b>{% if vat_total > 0 and st.vat_number %} &nbsp; VAT no. {{ st.vat_number }}{% endif %}</p>
+  <p class="center sub">Return R{{ '%06d'|format(r.id) }}, {{ r.ts[:10]|dmy }} {{ r.ts[11:16] }}, against slip {{ slip_no(r.sale_id) }}, handled by {{ r.who }}</p>
+  <table><thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
+  {% for l in lines %}<tr><td>{{ l.name }}<br><span class="sub">{{ l.part_number }} {{ l.brand }}{{ '' if l.restock else ' (faulty)' }}</span></td><td class="c">{{ l.qty }}</td><td class="n">{{ l.price|num }}</td><td class="n">{{ (l.qty * l.price)|num }}</td></tr>{% endfor %}
+  </tbody><tfoot>
+  {% if vat_total > 0 %}<tr><td colspan="3" class="right">VAT included ({{ '%g'|format(lines[0].vat * 100) }}%)</td><td class="n">{{ vat_total|num }}</td></tr>{% endif %}
+  <tr><td colspan="3" class="right"><b>REFUNDED</b></td><td class="n total">{{ total|money }}</td></tr></tfoot></table>
+  <p>Refunded by: <b>{{ r.refund_method }}</b><br>Reason: {{ r.reason }}{% if r.approver %}<br>Approved by: {{ r.approver }}{% endif %}</p>
+  <p style="margin-top:26px">Customer signature: ______________________________</p>
+</div>
+{% endblock %}
+{% block heading %}Return R{{ '%06d'|format(r.id) }}{% endblock %}
+{% block art %}spark-plug{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_macros.html" import pill %}{% block body %}
+<div class="kpis">
+  <div class="kpi"><div class="l">Parts listed</div><div class="v">{{ ss.n }}</div><div class="s">{{ ss.uncounted }} not counted yet</div></div>
+  <div class="kpi bad"><div class="l">Out of stock</div><div class="v">{{ ss.n_out }}</div></div>
+  <div class="kpi warn"><div class="l">Running low</div><div class="v">{{ ss.n_low }}</div></div>
+  <div class="kpi"><div class="l">Stock value (cost)</div><div class="v">{{ ss.value_cost|money }}</div><div class="s">counted parts only</div></div>
+</div>
+<form class="row" style="margin-bottom:12px">
+  <div class="field l"><label>Search part number, factory number or name</label><input name="q" value="{{ f.get('q','') }}" autofocus></div>
+  <div class="field m"><label>Category</label><select name="category"><option value="">All</option>{% for c in categories %}<option {{ 'selected' if f.get('category') == c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="field m"><label>Show</label><select name="status"><option value="">All parts</option><option value="low" {{ 'selected' if f.get('status') == 'low' }}>Low, out or needs a count</option><option value="uncounted" {{ 'selected' if f.get('status') == 'uncounted' }}>Not counted yet</option>{% if owner %}<option value="new" {{ 'selected' if f.get('status') == 'new' }}>Added by staff, not checked yet</option><option value="margin" {{ 'selected' if f.get('status') == 'margin' }}>Selling price below the profit target</option>{% endif %}</select></div>
+  <button class="btn pri">Show</button><a class="btn" href="{{ url_for('stock') }}">Clear</a>
+  <span class="grow"></span>
+  {% if can('stock') %}<a class="btn" href="{{ url_for('stocktake') }}">{{ icon('count') }}Stock-take</a>{% endif %}<a class="btn" href="{{ url_for('part_form') }}">{{ icon('plus') }}Add a part</a>{% if owner %}<a class="btn" href="{{ url_for('parts_import') }}">{{ icon('list') }}Load a parts list</a>{% endif %}
+</form>
+{% if owner and f.get('status') == 'new' and rows %}<form method="post" action="{{ url_for('parts_reviewed') }}" class="flash warn row mid" style="justify-content:space-between"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+  <span>These parts were added by staff. Open any whose prices look wrong, then mark them all as checked.</span><button class="btn">I have checked them all</button></form>{% endif %}
+<div class="tablewrap"><table>
+<thead><tr><th>Part Number</th><th>Part Name</th><th>Brand</th><th>Category</th><th>Shelf</th><th>In stock</th><th>On order</th><th>Reorder at</th><th>Cost</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.part_number }}</td><td>{{ r.name }}</td><td>{{ r.brand }}</td><td>{{ r.category }}</td><td class="c">{{ r.shelf }}</td>
+  <td class="c"><b>{{ r.stock if r.tracked else '?' }}</b></td><td class="c">{{ r.on_order or '' }}</td><td class="c">{{ r.reorder_level }}</td><td class="n">{{ r.cost|num }}</td><td class="n">{{ r.price|num }}</td>
+  <td class="c">{{ pill(r.status) }}</td><td class="c"><a class="btn sm" href="{{ url_for('part_form', pid=r.id) }}">{{ 'Open' if can('stock') else 'View' }}</a></td></tr>
+{% else %}<tr><td colspan="12" class="empty">No parts match. {% if not ss.n %}Add your first part, or log a supplier order.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pages > 1 %}<div class="pager"><span>Page {{ page }} of {{ pages }} ({{ total }} parts)</span>
+  {% if page > 1 %}<a class="btn sm" href="{{ url_for('stock', page=page - 1, **args) }}">{{ icon('arrow-left') }}Previous</a>{% endif %}
+  {% if page < pages %}<a class="btn sm" href="{{ url_for('stock', page=page + 1, **args) }}">Next{{ icon('arrow-right') }}</a>{% endif %}</div>{% endif %}
+<p class="sub">"?" means the part has not been counted yet. It becomes a real number when stock is received on an order, or when the owner enters a count.</p>
+{% endblock %}
+{% block heading %}Stock{% endblock %}
+{% block art %}oil-filter{% endblock %}

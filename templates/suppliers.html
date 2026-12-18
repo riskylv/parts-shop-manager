@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block body %}
+
+<div class="grid2">
+<div class="tablewrap" style="align-self:start"><table>
+<thead><tr><th>Supplier</th><th>Contact</th><th>Usual delivery</th><th>Open orders</th><th>Next delivery</th><th>Bought so far</th><th></th></tr></thead><tbody>
+{% for s in rows %}<tr><td><b>{{ s.name }}</b><br><span class="sub">{% if s.vat_number %}VAT no. {{ s.vat_number }}{% else %}no VAT number captured{% endif %}{% if s.terms %}, {{ s.terms }}{% endif %}{% if s.notes %}<br>{{ s.notes }}{% endif %}</span></td><td>{{ s.contact }}<br><span class="sub">{{ s.phone }} {{ s.email }}</span></td>
+  <td class="c">{{ s.lead_days }} days</td><td class="c">{{ s.open_orders }}</td><td class="c">{{ s.next_due|dmy if s.next_due else '-' }}</td><td class="n">{{ s.spent|num }}</td>
+  <td class="c"><a class="btn sm" href="?edit={{ s.id }}">Edit</a></td></tr>
+{% else %}<tr><td colspan="7" class="empty">No suppliers yet. Add the first one on the right.</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ edit.id if edit }}">
+  <h2>{{ 'Edit supplier' if edit else 'Add a supplier' }}</h2>
+  <div class="field"><label>Name *</label><input name="name" value="{{ edit.name if edit }}" required></div>
+  <div class="row" style="margin-top:8px"><div class="grow"><label>Contact person</label><input name="contact" value="{{ edit.contact if edit }}"></div>
+    <div class="grow"><label>Phone</label><input name="phone" value="{{ edit.phone if edit }}"></div></div>
+  <div class="row" style="margin-top:8px"><div class="grow"><label>VAT number</label><input name="vat_number" value="{{ edit.vat_number if edit }}" maxlength="30"></div>
+    <div class="grow"><label>Our account number with them</label><input name="account_no" value="{{ edit.account_no if edit }}" maxlength="40"></div></div>
+  <div class="field" style="margin-top:8px"><label>Address</label><input name="address" value="{{ edit.address if edit }}" maxlength="160"></div>
+  <div class="row" style="margin-top:8px"><div class="grow"><label>Payment terms</label><input name="terms" value="{{ edit.terms if edit }}" maxlength="60" placeholder="e.g. 30 days, cash on delivery"></div></div>
+  <div class="row" style="margin-top:8px"><div class="grow"><label>Email</label><input name="email" value="{{ edit.email if edit }}"></div>
+    <div class="field s"><label>Usual delivery (days)</label><input type="number" min="0" name="lead_days" value="{{ edit.lead_days if edit else 2 }}"></div></div>
+  <div class="field" style="margin-top:8px"><label>Notes</label><input name="notes" value="{{ edit.notes if edit }}"></div>
+  <p style="margin-bottom:0"><button class="btn pri">Save supplier</button>{% if edit %} <a class="btn" href="{{ url_for('suppliers') }}">Cancel</a>{% endif %}</p>
+</form>
+</div>
+{% endblock %}
+{% block heading %}Suppliers{% endblock %}
+{% block art %}link{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block body %}
+<form class="row mid" style="justify-content:center;margin-bottom:14px">
+  <a class="btn" href="?day={{ prev }}">{{ icon('arrow-left') }}Day before</a>
+  <input type="date" name="day" value="{{ day.isoformat() }}" style="width:170px" onchange="this.form.submit()">
+  <a class="btn" href="?day={{ next }}">Day after</a>
+  <a class="btn" href="{{ url_for('sales') }}">Today</a>
+</form>
+<div class="row mid" style="justify-content:center;margin-bottom:14px">
+  <form class="row mid"><input name="slip" placeholder="Find a slip, e.g. S000123" style="width:230px" required aria-label="Slip number"><button class="btn">Open slip</button></form>
+  <a class="btn" href="{{ url_for('returns_list') }}">{{ icon('receipt') }}Returns</a></div>
+{% if owner and k %}
+<div class="kpis">
+  <div class="kpi"><div class="l">Sales{{ ' (incl. VAT)' if vat.reg }}</div><div class="v">{{ k.sales|money }}</div><div class="s">{{ k.n_sales }} sales, {{ k.units }} items{% if k.n_returns %}, after {{ k.refunds|money }} refunded{% endif %}</div></div>
+  <div class="kpi"><div class="l">Gross profit</div><div class="v">{{ k.gross|money }}</div><div class="s">{{ k.margin|pct }} margin</div></div>
+  <div class="kpi"><div class="l">Discounts given</div><div class="v">{{ k.discounts|money }}</div><div class="s">{{ k.below }} line(s) below allowed price</div></div>
+  {% for p in pay %}<div class="kpi"><div class="l">{{ p.payment }} to bank / till</div><div class="v">{{ p.value|money }}</div><div class="s">{{ p.n_sales }} sales{% if p.refunds %}, less {{ p.refunds|money }} refunded{% endif %}{{ '. Count this in the till' if p.payment == 'Cash' }}</div></div>{% endfor %}
+</div>{% endif %}
+<div class="tablewrap"><table>
+<thead><tr><th>Time</th><th>Slip</th><th>Sold by</th><th>Items</th><th>Payment</th><th>Total</th><th>Check</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr>
+  <td class="c">{{ r.ts[11:16] }}</td><td class="c">{{ slip_no(r.id) }}</td><td>{{ r.seller }}</td><td class="c">{{ r.units }}</td><td class="c">{{ r.payment }}</td>
+  <td class="n"><b>{{ r.total|num }}</b></td>
+  <td class="c">{% if r.voided %}<span class="pill bad">CANCELLED</span>{% elif r.below %}<span class="pill warn">Below allowed price</span>{% else %}<span class="pill good">OK</span>{% endif %}</td>
+  <td class="c"><a class="btn sm" href="{{ url_for('sale_view', sid=r.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="8" class="empty">No sales on {{ day.strftime('%d %b %Y') }}.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block heading %}{{ 'Sales' if owner else 'My Sales' }}{% endblock %}
+{% block art %}spark-plug{% endblock %}

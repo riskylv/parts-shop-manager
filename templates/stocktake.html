@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block body %}
+<form class="row" style="margin-bottom:12px">
+  <div class="field m"><label>Shelf / bin</label><select name="shelf"><option value="">All shelves</option>{% for x in shelves %}<option {{ 'selected' if f.get('shelf') == x }}>{{ x }}</option>{% endfor %}</select></div>
+  <div class="field m"><label>Category</label><select name="category"><option value="">All categories</option>{% for x in categories %}<option {{ 'selected' if f.get('category') == x }}>{{ x }}</option>{% endfor %}</select></div>
+  <div class="field m"><label>Part number or name</label><input name="q" value="{{ f.get('q','') }}"></div>
+  <div class="field m"><label>Show</label><select name="only"><option value="">All parts</option><option value="uncounted" {{ 'selected' if f.get('only') == 'uncounted' }}>Never counted</option></select></div>
+  <button class="btn pri">Show</button><a class="btn" href="{{ url_for('stocktake') }}">Clear</a><span class="grow"></span><a class="btn" href="{{ url_for('stock') }}">Back to stock</a>
+</form>
+<form method="post" id="stform"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+<div class="tablewrap"><table>
+<thead><tr><th>Shelf</th><th style="text-align:left">Part</th><th>Brand</th><th>System says</th><th>You counted</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="c">{{ r.shelf }}</td><td>{{ r.name }} <span class="sub">{{ r.part_number }}</span></td><td class="c">{{ r.brand }}</td>
+  <td class="c"><b>{{ r.stock if r.tracked else '?' }}</b></td>
+  <td class="c"><input type="number" min="0" max="100000" name="count_{{ r.id }}" data-was="{{ r.stock if r.tracked else '' }}" data-name="{{ r.name }} {{ r.brand }}" style="width:110px" aria-label="Counted"></td></tr>
+{% else %}<tr><td colspan="5" class="empty">No parts match.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="row mid" style="margin-top:12px"><span class="sub grow">Type a number only for the parts you counted. Leave the others empty and they stay as they are. Save before going to the next page.</span>
+  {% if pages > 1 %}<span>Page {{ page }} of {{ pages }}</span>{% if page > 1 %}<a class="btn sm" href="{{ url_for('stocktake', page=page - 1, **keep) }}">{{ icon('arrow-left') }}Previous</a>{% endif %}{% if page < pages %}<a class="btn sm" href="{{ url_for('stocktake', page=page + 1, **keep) }}">Next{{ icon('arrow-right') }}</a>{% endif %}{% endif %}
+  <button class="btn pri big">{{ icon('check') }}Save the count</button></div>
+</form>
+<script>
+document.getElementById('stform').addEventListener('submit', function (e) {
+  var odd = [];
+  this.querySelectorAll('input[type=number]').forEach(function (i) {
+    if (i.value === '') return; var n = Number(i.value), was = i.dataset.was === '' ? null : Number(i.dataset.was);
+    if (n > 300 || (was !== null && Math.abs(n - was) > 20 && Math.abs(n - was) > was)) odd.push(i.dataset.name + ': ' + (was === null ? 'not counted' : was) + ' to ' + n);
+  });
+  if (odd.length && !confirm('Please check these counts before saving:\n\n' + odd.slice(0, 12).join('\n') + '\n\nSave them?')) e.preventDefault();
+});
+</script>
+{% endblock %}
+{% block heading %}Stock-take{% endblock %}
+{% block sub %}Count a shelf or a category in one go.{% endblock %}
+{% block art %}oil-filter{% endblock %}

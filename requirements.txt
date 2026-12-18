@@ -1,0 +1,9 @@
+flask>=3.0
+waitress>=3.0
+reportlab>=4.0
+pypdf>=4.0
+cryptography>=42
+openpyxl>=3.1
+xlsxwriter>=3.1
+defusedxml>=0.7
+msoffcrypto-tool>=5.4

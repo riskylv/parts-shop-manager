@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% block body %}
+<div class="grid2">
+<div>
+{% if done %}
+<div class="card" style="border-color:var(--green-l)"><h2>{{ icon('check') }}Saved as P{{ '%05d'|format(done.id) }}. Now send it to the developer</h2>
+  <ol style="margin:0 0 12px 18px;padding:0;line-height:1.9">
+    <li><a class="btn pri" href="{{ url_for('problem_file', pid=done.id) }}">{{ icon('download') }}Download the report file</a></li>
+    <li>Send that file to <b>{{ app_author }}</b> by WhatsApp, or
+      <a class="btn sm" href="mailto:{{ app_contact }}?subject={{ ('Problem P%05d at %s' % (done.id, st.shop_name))|urlencode }}&body={{ ('Hi ' ~ app_author.split()[0] ~ ',
+
+Problem report P%05d is attached.
+
+' % done.id ~ done.what ~ '
+
+(Remember to attach the downloaded file.)')|urlencode }}">open an email to him</a>
+      and attach it.</li>
+    <li><form method="post" action="{{ url_for('problem_sent', pid=done.id) }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf_token }}"><button class="btn sm">I have sent it</button></form></li>
+  </ol>
+  <p class="sub" style="margin:0">The file holds your description, the picture, and technical details about the app. It contains no sales, prices or customer details.</p>
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card" style="margin-top:{{ '16px' if done else '0' }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="ref" value="{{ ref }}">
+  <h2>What went wrong?</h2>
+  {% if ref %}<p class="sub" style="margin-top:0">This report is linked to error reference <b>{{ ref }}</b>.</p>{% endif %}
+  <div class="field"><label>What happened, and what did you expect instead? *</label><textarea name="what" rows="4" required minlength="5" maxlength="2000" placeholder="e.g. I recorded a sale of 2 oil filters but the stock only went down by 1"></textarea></div>
+  <div class="field" style="margin-top:8px"><label>What were you doing just before? (which page, which buttons)</label><textarea name="doing" rows="3" maxlength="2000" placeholder="e.g. Part Sale page, searched 26300, added 2 to the cart, pressed Record Sale"></textarea></div>
+  <div class="field" style="margin-top:8px"><label>Picture of the screen (optional, but it helps most)</label>
+    <div id="drop" class="card" style="border-style:dashed;text-align:center;padding:14px" tabindex="0">
+      <p style="margin:0 0 8px"><b>1.</b> Go to the screen with the problem and press <b>Windows key + Shift + S</b>, then drag over the screen.<br><b>2.</b> Come back here and press <b>Ctrl + V</b>.</p>
+      <input type="file" name="shot" id="shot" accept="image/png,image/jpeg" style="max-width:260px">
+      <p id="shotmsg" class="sub" style="margin:8px 0 0"></p><img id="preview" alt="" style="display:none;max-width:100%;max-height:260px;margin-top:8px;border:1px solid var(--line)">
+    </div></div>
+  <p style="margin-bottom:0"><button class="btn pri">Save the report</button></p>
+</form>
+</div>
+<div>
+  <div class="card"><h2>{{ 'All reports' if owner else 'My reports' }}</h2>
+  {% for r in rows %}<div style="padding:10px 0;border-top:1px solid var(--line)">
+    <div class="row mid" style="gap:8px"><b>P{{ '%05d'|format(r.id) }}</b><span class="sub">{{ r.ts[:16] }}{% if owner %}, {{ r.who }}{% endif %}</span><span class="grow"></span>
+      <span class="pill {{ 'warn' if r.status == 'New' else 'good' if r.status == 'Fixed' else 'none' }}">{{ 'Not sent yet' if r.status == 'New' else r.status }}</span></div>
+    <p style="margin:6px 0">{{ r.what[:220] }}{{ '…' if r.what|length > 220 }}</p>
+    <div class="row" style="gap:6px"><a class="btn sm" href="{{ url_for('problem_file', pid=r.id) }}">{{ icon('download') }}Report file</a>
+      {% if r.shot %}<a class="btn sm" href="{{ url_for('problem_picture', pid=r.id) }}" target="_blank" rel="noopener">Picture</a>{% endif %}
+      <form method="post" action="{{ url_for('problem_sent', pid=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token }}">
+        {% if r.status == 'New' %}<button class="btn sm" name="status" value="Sent">Mark as sent</button>{% elif owner and r.status == 'Sent' %}<button class="btn sm" name="status" value="Fixed">Mark as fixed</button>{% endif %}</form></div>
+  </div>{% else %}<p class="empty">No problems reported. Good.</p>{% endfor %}
+  </div>
+  <p class="sub">Nothing is sent by itself: the app has no internet connection of its own. A report stays here until someone downloads the file and sends it.</p>
+</div></div>
+<script>
+(function(){var inp=document.getElementById('shot'),msg=document.getElementById('shotmsg'),pv=document.getElementById('preview');
+function show(){var f=inp.files[0];if(!f){pv.style.display='none';msg.textContent='';return;}
+  if(f.size>5*1024*1024){msg.textContent='That picture is bigger than 5 MB. Choose a smaller one.';inp.value='';pv.style.display='none';return;}
+  msg.textContent='Picture added: '+(f.name||'screen picture');var r=new FileReader();r.onload=function(){pv.src=r.result;pv.style.display='block';};r.readAsDataURL(f);}
+inp.addEventListener('change',show);
+document.addEventListener('paste',function(e){var items=(e.clipboardData||{}).items||[];for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image/')===0){
+  var f=items[i].getAsFile();if(!f)continue;var dt=new DataTransfer();dt.items.add(new File([f],'screen.png',{type:f.type}));inp.files=dt.files;show();e.preventDefault();return;}}});
+})();
+</script>
+{% endblock %}
+{% block heading %}Report a problem{% endblock %}
+{% block sub %}Something not working, confusing or slow? Write it down here so the developer can fix it.{% endblock %}
+{% block art %}gear{% endblock %}

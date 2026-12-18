@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block body %}
+<form class="row mid" style="justify-content:center;margin-bottom:14px"><label style="margin:0">Month</label>
+  <input type="month" name="month" value="{{ month }}" style="width:170px" onchange="this.form.submit()"><a class="btn" href="{{ url_for('report') }}">{{ icon('download') }}Download owner report</a></form>
+<div class="health {{ level }}">{{ month_name }}: {{ verdict }}</div>
+{% if frac < 1 %}<p class="sub center">The month is {{ '%.0f'|format(frac * 100) }}% through, so the verdict compares against {{ '%.0f'|format(frac * 100) }}% of the monthly targets.</p>{% endif %}
+{% set stg = st.sales_target|float %}{% set ptg = st.profit_target|float %}
+<div class="kpis">
+  <div class="kpi"><div class="l">Sales{{ ' incl. VAT' if vat.reg }} (money in)</div><div class="v">{{ k.sales|money }}</div><div class="bar"><i style="width:{{ [100, (k.sales / stg * 100) if stg else 0]|min }}%"></i></div><div class="s">{{ '%.0f'|format((k.sales / stg * 100) if stg else 0) }}% of {{ stg|money }}</div></div>
+  {% if vat.reg %}<div class="kpi"><div class="l">VAT included in sales</div><div class="v">{{ k.vat|money }}</div><div class="s">Sales before VAT {{ k.sales_ex|money }}</div></div>{% endif %}
+  <div class="kpi"><div class="l">Gross profit{{ ' (before VAT)' if vat.reg }}</div><div class="v">{{ k.gross|money }}</div><div class="s">Margin {{ k.margin|pct }} · target {{ '%.0f'|format(st.target_margin|float * 100) }}%</div></div>
+  <div class="kpi"><div class="l">Expenses</div><div class="v">{{ k.expenses|money }}</div><div class="s"><a href="{{ url_for('expenses', month=month) }}">See expenses</a></div></div>
+  <div class="kpi {{ 'bad' if k.net < 0 else 'good' }}"><div class="l">Net profit</div><div class="v">{{ k.net|money }}</div><div class="bar"><i style="width:{{ [100, [0, (k.net / ptg * 100) if ptg else 0]|max]|min }}%"></i></div><div class="s">{{ '%.0f'|format((k.net / ptg * 100) if ptg else 0) }}% of {{ ptg|money }}</div></div>
+  <div class="kpi {{ 'warn' if k.below }}"><div class="l">Discounts given</div><div class="v">{{ k.discounts|money }}</div><div class="s">{{ k.below }} line(s) below allowed price</div></div>
+  <div class="kpi {{ 'warn' if k.n_returns }}"><div class="l">Refunds given</div><div class="v">{{ k.refunds|money }}</div><div class="s">{{ k.n_returns }} return(s){% if k.faulty_cost %}, faulty goods cost {{ k.faulty_cost|money }}{% endif %}. <a href="{{ url_for('returns_list') }}">See returns</a></div></div>
+  <div class="kpi"><div class="l">Stock value (cost)</div><div class="v">{{ ss.value_cost|money }}</div><div class="s">{{ ss.n_out }} out, {{ ss.n_low }} low, {{ ss.uncounted }} not counted</div></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2>Last 12 months</h2>
+  <div class="legend"><span><i style="background:var(--link)"></i>Sales</span><span><i style="background:var(--field-line)"></i>Expenses</span><span><i style="background:var(--good)"></i>Net profit (number below each month)</span></div>
+  <svg class="chart" viewBox="0 0 990 270" role="img" aria-label="Sales and expenses for the last 12 months">
+    <line class="axis" x1="40" y1="210" x2="980" y2="210"/><line class="axis" x1="40" y1="30" x2="980" y2="30" stroke-dasharray="2 4"/><line class="axis" x1="40" y1="120" x2="980" y2="120" stroke-dasharray="2 4"/>
+    <text x="36" y="34" text-anchor="end" font-size="10" fill="#6c757d">{{ '%.0f'|format(peak / 1000) }}k</text><text x="36" y="124" text-anchor="end" font-size="10" fill="#6c757d">{{ '%.0f'|format(peak / 2000) }}k</text><text x="36" y="214" text-anchor="end" font-size="10" fill="#6c757d">0</text>
+    {% for m in series %}{% set x = 52 + loop.index0 * 78 %}{% set hs = m.sales / peak * 180 %}{% set he = m.expenses / peak * 180 %}
+    <rect x="{{ x }}" y="{{ 210 - hs }}" width="28" height="{{ hs }}" style="fill:var(--link)" rx="2"><title>{{ m.label }} sales {{ m.sales|money }}</title></rect>
+    <rect x="{{ x + 30 }}" y="{{ 210 - he }}" width="28" height="{{ he }}" style="fill:var(--field-line)" rx="2"><title>{{ m.label }} expenses {{ m.expenses|money }}</title></rect>
+    <text x="{{ x + 29 }}" y="227" text-anchor="middle" font-size="11" style="fill:var(--ink)">{{ m.label }}</text>
+    <text x="{{ x + 29 }}" y="244" text-anchor="middle" font-size="11" font-weight="600" style="fill:{{ 'var(--bad)' if m.net < 0 else 'var(--good)' }}">{{ '%+.1f'|format(m.net / 1000) }}k</text>{% endfor %}
+  </svg>
+</div>
+<div class="gridhalf" style="margin-top:18px">
+  <div class="card"><h2>Best sellers this month</h2><table><thead><tr><th>Part</th><th>Brand</th><th>Qty</th><th>Sales</th><th>Profit</th></tr></thead><tbody>
+    {% for t in top %}<tr><td>{{ t.name }}<br><span class="sub">{{ t.part_number }}</span></td><td class="c">{{ t.brand }}</td><td class="c"><b>{{ t.qty }}</b></td><td class="n">{{ t.value|num }}</td><td class="n">{{ t.profit|num }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No sales this month yet.</td></tr>{% endfor %}</tbody></table>
+    <p class="sub" style="margin-bottom:0"><a href="{{ url_for('insights') }}">Monthly patterns and order suggestions</a></p></div>
+  <div class="card"><h2>Staff: sales and discounts</h2><table><thead><tr><th>Staff</th><th>Sales</th><th>Value</th><th>Discounts</th><th>Below allowed</th></tr></thead><tbody>
+    {% for u in users %}<tr><td>{{ u.name }}</td><td class="c">{{ u.n_sales }}</td><td class="n">{{ u.value|num }}</td><td class="n">{{ u.discounts|num }}</td><td class="c">{% if u.below %}<span class="pill warn">{{ u.below }}</span>{% else %}0{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No sales this month yet.</td></tr>{% endfor %}</tbody></table>
+    <h3 style="margin-top:16px">How customers paid</h3><table><tbody>{% for p in pay %}<tr><td>{{ p.payment }}</td><td class="c">{{ p.n_sales }} sales</td><td class="n">{{ p.value|money }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="gridhalf" style="margin-top:18px">
+  <div class="card"><h2>Sales below the allowed price</h2><table><thead><tr><th>Date</th><th>Staff</th><th>Part</th><th>Charged</th><th>Full</th><th>Why</th></tr></thead><tbody>
+    {% for b in below %}<tr><td class="nowrap"><a href="{{ url_for('sale_view', sid=b.sale_id) }}">{{ b.ts[:10]|dmy }}</a></td><td>{{ b.seller }}</td><td>{{ b.part_number }} {{ b.brand }}</td><td class="n">{{ b.price|num }}</td><td class="n">{{ b.full_price|num }}</td>
+      <td><span class="pill {{ 'bad' if b.flag == 'BELOW COST' else 'warn' }}">{{ b.flag|title }}</span> {{ b.reason }}{% if b.approver %} <span class="sub">(approved: {{ b.approver }})</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">None this month.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card"><h2>Expenses this month</h2><table><tbody>
+    {% for c in cats %}<tr><td>{{ c.category }}</td><td class="n">{{ c.amount|num }}</td><td style="width:40%"><div class="bar"><i style="width:{{ (c.amount / k.expenses * 100) if k.expenses else 0 }}%"></i></div></td></tr>
+    {% else %}<tr><td class="empty">No expenses recorded this month.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}
+{% block heading %}Owner Dashboard{% endblock %}
+{% block art %}gear{% endblock %}
